@@ -63,16 +63,32 @@ Item 3: Precast Interlocking Concrete Paving Blocks - Qty: 15,000 pcs - Quoted: 
 Item 4: Grade 60 Deformed MS Steel Rebar - Qty: 25,000 kg - Quoted: $1.45 per kg
 Item 5: 150W Commercial Outdoor LED Street Luminaires - Qty: 120 units - Quoted: $245.00 each`;
 
+  const applySelectedFileMetadata = (file: File) => {
+    setSelectedFile(file);
+    const baseName = file.name.replace(/\.[^/.]+$/, "").trim();
+    const cleanId = baseName
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 24);
+    if (cleanId && (tenderId === "TND-2025-089" || tenderId.startsWith("TND-"))) {
+      setTenderId(`TND-${cleanId}`);
+    }
+    if (baseName && title === "Municipal Procurement Docket") {
+      setTitle(baseName);
+    }
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setSelectedFile(e.target.files[0]);
+      applySelectedFileMetadata(e.target.files[0]);
     }
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      setSelectedFile(e.dataTransfer.files[0]);
+      applySelectedFileMetadata(e.dataTransfer.files[0]);
     }
   };
 

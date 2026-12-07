@@ -58,6 +58,12 @@ export const AnomalyTable: React.FC<AnomalyTableProps> = ({ findings }) => {
             WARNING
           </Badge>
         );
+      case "UNVERIFIED":
+        return (
+          <Badge variant="outline" className="gap-1 text-[11px] font-bold text-muted-foreground">
+            UNVERIFIED
+          </Badge>
+        );
       default:
         return (
           <Badge variant="outline" className="gap-1 text-[11px] font-bold text-emerald-400">
@@ -152,13 +158,13 @@ export const AnomalyTable: React.FC<AnomalyTableProps> = ({ findings }) => {
                         </TableCell>
                         <TableCell className="py-3 px-3.5 text-right font-mono">{item.quantity}</TableCell>
                         <TableCell className="py-3 px-3.5 text-right font-mono font-bold text-foreground">
-                          ${item.quoted_unit_price.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                          {item.currency === "BDT" ? "৳" : "$"}{item.quoted_unit_price.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                         </TableCell>
                         <TableCell className="py-3 px-3.5 text-right font-mono text-emerald-400 font-semibold">
-                          ${item.fair_market_unit_price.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                          {item.currency === "BDT" ? "৳" : "$"}{item.fair_market_unit_price.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                         </TableCell>
                         <TableCell className="py-3 px-3.5 text-right font-mono text-destructive font-semibold">
-                          ${item.variance_total.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                          {item.currency === "BDT" ? "৳" : "$"}{item.variance_total.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                         </TableCell>
                         <TableCell className="py-3 px-3.5 text-right font-mono font-bold">
                           <span

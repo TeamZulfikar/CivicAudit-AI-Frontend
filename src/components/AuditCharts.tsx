@@ -28,6 +28,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
   const [sortBy, setSortBy] = useState<"loss" | "gouging" | "original">("loss");
   const [selectedItem, setSelectedItem] = useState<AnomalyFinding | null>(null);
 
+  const cur = dossier.currency === "BDT" ? "৳" : "$";
   const {
     total_quoted_budget = 0,
     fair_market_estimated_budget = 0,
@@ -187,7 +188,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                   <DollarSign className="w-4 h-4 text-muted-foreground" />
                 </div>
                 <div className="text-xl sm:text-2xl font-bold font-mono text-foreground">
-                  ${total_quoted_budget.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  {cur}{total_quoted_budget.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                 </div>
                 <div className="text-[11px] text-muted-foreground flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-primary" />
@@ -215,7 +216,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                   <ShieldAlert className="w-4 h-4" />
                 </div>
                 <div className="text-xl sm:text-2xl font-bold font-mono text-destructive">
-                  ${potential_taxpayer_loss.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  {cur}{potential_taxpayer_loss.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                 </div>
                 <div className="text-[11px] text-destructive/80 flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-destructive" />
@@ -244,14 +245,14 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                 <div
                   style={{ width: `${fairPercentage}%` }}
                   className="bg-emerald-500 hover:bg-emerald-400 transition-all flex items-center justify-center text-[10px] font-mono text-white font-bold tracking-wider px-2 truncate"
-                  title={`Legitimate Value: $${fair_market_estimated_budget.toLocaleString()} (${fairPercentage.toFixed(1)}%)`}
+                  title={`Legitimate Value: ${cur}${fair_market_estimated_budget.toLocaleString()} (${fairPercentage.toFixed(1)}%)`}
                 >
                   {fairPercentage > 15 && `Legitimate: ${fairPercentage.toFixed(0)}%`}
                 </div>
                 <div
                   style={{ width: `${lossPercentage}%` }}
                   className="bg-destructive hover:opacity-90 transition-all flex items-center justify-center text-[10px] font-mono text-white font-bold tracking-wider px-2 truncate"
-                  title={`Taxpayer Loss: $${potential_taxpayer_loss.toLocaleString()} (${lossPercentage.toFixed(1)}%)`}
+                  title={`Taxpayer Loss: ${cur}${potential_taxpayer_loss.toLocaleString()} (${lossPercentage.toFixed(1)}%)`}
                 >
                   {lossPercentage > 15 && `Taxpayer Loss: ${lossPercentage.toFixed(0)}%`}
                 </div>
@@ -269,7 +270,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                   <div className="flex items-center gap-1.5">
                     <span className="w-3 h-3 rounded-sm bg-destructive" />
                     <span className="text-muted-foreground text-[11px]">
-                      Extracted Surcharge (${potential_taxpayer_loss.toLocaleString()})
+                      Extracted Surcharge ({cur}{potential_taxpayer_loss.toLocaleString()})
                     </span>
                   </div>
                 </div>
@@ -295,7 +296,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                   <div className="flex justify-between text-xs">
                     <span className="font-medium text-foreground">Vendor Quoted Invoice</span>
                     <span className="font-mono text-foreground font-semibold">
-                      ${total_quoted_budget.toLocaleString("en-US", { minimumFractionDigits: 2 })} (100%)
+                      {cur}{total_quoted_budget.toLocaleString("en-US", { minimumFractionDigits: 2 })} (100%)
                     </span>
                   </div>
                   <div className="h-3 w-full bg-muted/40 rounded-full overflow-hidden">
@@ -324,7 +325,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                   <div className="flex justify-between text-xs">
                     <span className="font-medium text-destructive">Identified Overcharge Variance</span>
                     <span className="font-mono text-destructive font-semibold">
-                      +${potential_taxpayer_loss.toLocaleString("en-US", { minimumFractionDigits: 2 })} ({lossPercentage.toFixed(1)}%)
+                      +{cur}{potential_taxpayer_loss.toLocaleString("en-US", { minimumFractionDigits: 2 })} ({lossPercentage.toFixed(1)}%)
                     </span>
                   </div>
                   <div className="h-3 w-full bg-muted/40 rounded-full overflow-hidden">
@@ -498,13 +499,13 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                           <div>
                             <span className="text-muted-foreground block text-[10px]">Quoted Unit</span>
                             <span className="font-semibold text-foreground">
-                              ${finding.quoted_unit_price?.toFixed(2)}
+                              {cur}{finding.quoted_unit_price?.toFixed(2)}
                             </span>
                           </div>
                           <div>
                             <span className="text-muted-foreground block text-[10px]">Fair Unit</span>
                             <span className="font-semibold text-emerald-500">
-                              ${finding.fair_market_unit_price?.toFixed(2)}
+                              {cur}{finding.fair_market_unit_price?.toFixed(2)}
                             </span>
                           </div>
                           <div>

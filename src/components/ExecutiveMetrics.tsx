@@ -59,7 +59,7 @@ export const ExecutiveMetrics: React.FC<ExecutiveMetricsProps> = ({ dossier }) =
           </CardHeader>
           <CardContent className="pt-0">
             <div className="text-xl font-bold text-foreground font-mono">
-              ${dossier.total_quoted_budget.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+              {dossier.currency === "BDT" ? "৳" : "$"}{dossier.total_quoted_budget.toLocaleString("en-US", { minimumFractionDigits: 2 })}
             </div>
             <p className="text-[11px] text-muted-foreground mt-1">Total vendor billed amount</p>
           </CardContent>
@@ -73,7 +73,7 @@ export const ExecutiveMetrics: React.FC<ExecutiveMetricsProps> = ({ dossier }) =
           </CardHeader>
           <CardContent className="pt-0">
             <div className="text-xl font-bold text-emerald-400 font-mono">
-              ${dossier.fair_market_estimated_budget.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+              {dossier.currency === "BDT" ? "৳" : "$"}{dossier.fair_market_estimated_budget.toLocaleString("en-US", { minimumFractionDigits: 2 })}
             </div>
             <p className="text-[11px] text-muted-foreground mt-1">Reconciled statutory fair rate</p>
           </CardContent>
@@ -87,7 +87,7 @@ export const ExecutiveMetrics: React.FC<ExecutiveMetricsProps> = ({ dossier }) =
           </CardHeader>
           <CardContent className="pt-0">
             <div className="text-xl font-bold text-destructive font-mono">
-              ${dossier.potential_taxpayer_loss.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+              {dossier.currency === "BDT" ? "৳" : "$"}{dossier.potential_taxpayer_loss.toLocaleString("en-US", { minimumFractionDigits: 2 })}
             </div>
             <p className="text-[11px] text-muted-foreground mt-1">Discrepancy at risk of siphoning</p>
           </CardContent>

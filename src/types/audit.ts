@@ -16,9 +16,11 @@ export interface AnomalyFinding {
   variance_unit: number;
   variance_total: number;
   gouging_percentage: number;
-  risk_level: "NORMAL" | "SUSPICIOUS_WARNING" | "CRITICAL_RED_FLAG";
+  risk_level: "NORMAL" | "SUSPICIOUS_WARNING" | "CRITICAL_RED_FLAG" | "UNVERIFIED";
   audit_notes: string;
   evidence_source: string;
+  unit?: string;
+  currency?: string;
   debate_transcript: AgentDebateTurn[];
 }
 
@@ -27,6 +29,7 @@ export interface AuditDossier {
   title: string;
   procuring_entity: string;
   submission_date: string;
+  currency?: string;
   total_quoted_budget: number;
   fair_market_estimated_budget: number;
   potential_taxpayer_loss: number;
