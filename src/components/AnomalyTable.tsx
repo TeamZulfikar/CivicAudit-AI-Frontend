@@ -205,6 +205,7 @@ export const AnomalyTable: React.FC<AnomalyTableProps> = ({ findings }) => {
                               itemName={item.item_name}
                               consensusPrice={item.fair_market_unit_price}
                               quotedPrice={item.quoted_unit_price}
+                              currency={item.currency}
                             />
                           </TableCell>
                         </TableRow>

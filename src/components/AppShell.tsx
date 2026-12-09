@@ -28,9 +28,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const [councilMode, setCouncilMode] = useState<string>("llm");
 
   const isAuthPage = pathname === "/login" || pathname === "/register";
+  const settingsLoadedRef = React.useRef(false);
 
   useEffect(() => {
-    if (isAuthPage) return;
+    if (isAuthPage || settingsLoadedRef.current) return;
+    settingsLoadedRef.current = true;
     const loadSettings = async () => {
       try {
         const data = await fetchSettings();
@@ -38,6 +40,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         setActiveBrain(data.active_brain);
         setCouncilMode(data.council_mode);
       } catch (err) {
+        settingsLoadedRef.current = false;
         console.warn("Settings fetch error in AppShell:", err);
       }
     };

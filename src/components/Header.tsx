@@ -64,22 +64,24 @@ export const Header: React.FC<HeaderProps> = ({
     };
   }, [dropdownOpen]);
 
-  // Backend Health Ping
+  // Single lightweight backend health check on mount (avoids polling /api/settings during audits)
   useEffect(() => {
+    let active = true;
     const checkHealth = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/settings`, {
+        const res = await fetch(`${API_BASE_URL}/api/health`, {
           cache: "no-store",
           signal: AbortSignal.timeout(3000),
         });
-        setBackendOnline(res.ok);
+        if (active) setBackendOnline(res.ok);
       } catch {
-        setBackendOnline(false);
+        if (active) setBackendOnline(false);
       }
     };
     checkHealth();
-    const interval = setInterval(checkHealth, 15000);
-    return () => clearInterval(interval);
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleSignOut = async () => {

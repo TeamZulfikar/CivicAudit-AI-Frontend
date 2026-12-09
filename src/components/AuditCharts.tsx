@@ -44,6 +44,10 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
     : 0;
 
   const fairPercentage = Math.max(0, 100 - lossPercentage);
+  const legitimateSpend = Math.max(0, total_quoted_budget - potential_taxpayer_loss);
+  const benchmarkRatioPct = total_quoted_budget > 0
+    ? (fair_market_estimated_budget / total_quoted_budget) * 100
+    : 0;
 
   // Group findings by risk level for distribution chart
   const distribution = useMemo(() => {
@@ -202,11 +206,11 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                   <Scale className="w-4 h-4" />
                 </div>
                 <div className="text-xl sm:text-2xl font-bold font-mono text-emerald-500">
-                  ${fair_market_estimated_budget.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  {cur}{fair_market_estimated_budget.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                 </div>
                 <div className="text-[11px] text-muted-foreground flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  <span>{fairPercentage.toFixed(1)}% Legitimate Statutory Rate</span>
+                  <span>{benchmarkRatioPct.toFixed(1)}% of Total Quoted Value</span>
                 </div>
               </div>
 
@@ -245,7 +249,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                 <div
                   style={{ width: `${fairPercentage}%` }}
                   className="bg-emerald-500 hover:bg-emerald-400 transition-all flex items-center justify-center text-[10px] font-mono text-white font-bold tracking-wider px-2 truncate"
-                  title={`Legitimate Value: ${cur}${fair_market_estimated_budget.toLocaleString()} (${fairPercentage.toFixed(1)}%)`}
+                  title={`Legitimate Spend: ${cur}${legitimateSpend.toLocaleString()} (${fairPercentage.toFixed(1)}%)`}
                 >
                   {fairPercentage > 15 && `Legitimate: ${fairPercentage.toFixed(0)}%`}
                 </div>
@@ -264,7 +268,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                   <div className="flex items-center gap-1.5">
                     <span className="w-3 h-3 rounded-sm bg-emerald-500" />
                     <span className="text-muted-foreground text-[11px]">
-                      Fair Market Allocation (${fair_market_estimated_budget.toLocaleString()})
+                      Legitimate Quoted Allocation ({cur}{legitimateSpend.toLocaleString()})
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -304,18 +308,34 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                   </div>
                 </div>
 
-                {/* Fair Market Bar */}
+                {/* Legitimate Quoted Spend Bar */}
                 <div className="space-y-1">
                   <div className="flex justify-between text-xs">
-                    <span className="font-medium text-emerald-500">Statutory Benchmark Ceiling</span>
+                    <span className="font-medium text-emerald-500">Legitimate Quoted Value (Excl. Overcharge)</span>
                     <span className="font-mono text-emerald-500 font-semibold">
-                      ${fair_market_estimated_budget.toLocaleString("en-US", { minimumFractionDigits: 2 })} ({fairPercentage.toFixed(1)}%)
+                      {cur}{legitimateSpend.toLocaleString("en-US", { minimumFractionDigits: 2 })} ({fairPercentage.toFixed(1)}%)
                     </span>
                   </div>
                   <div className="h-3 w-full bg-muted/40 rounded-full overflow-hidden">
                     <div
                       style={{ width: `${fairPercentage}%` }}
                       className="h-full bg-emerald-500 rounded-full transition-all duration-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Statutory Benchmark Ceiling Reference Bar */}
+                <div className="space-y-1">
+                  <div className="flex justify-between text-xs">
+                    <span className="font-medium text-sky-500">Statutory Benchmark Ceiling (Market Fair Sum)</span>
+                    <span className="font-mono text-sky-500 font-semibold">
+                      {cur}{fair_market_estimated_budget.toLocaleString("en-US", { minimumFractionDigits: 2 })} ({benchmarkRatioPct.toFixed(1)}%)
+                    </span>
+                  </div>
+                  <div className="h-3 w-full bg-muted/40 rounded-full overflow-hidden">
+                    <div
+                      style={{ width: `${Math.min(100, Math.max(0, benchmarkRatioPct))}%` }}
+                      className="h-full bg-sky-500 rounded-full transition-all duration-500"
                     />
                   </div>
                 </div>
@@ -364,7 +384,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                       sortBy === "loss" ? "bg-background text-foreground font-semibold shadow-xs" : "text-muted-foreground"
                     }`}
                   >
-                    Highest Loss ($)
+                    Highest Loss ({cur})
                   </button>
                   <button
                     type="button"
@@ -446,7 +466,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                         </Badge>
 
                         <span className="text-xs font-mono font-bold text-destructive">
-                          +${variance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                          +{cur}{variance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                         </span>
                       </div>
                     </div>
@@ -471,7 +491,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                           />
                         </div>
                         <span className="w-24 text-right font-mono font-semibold text-foreground shrink-0 text-[11px]">
-                          ${quoted.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                          {cur}{quoted.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                         </span>
                       </div>
 
@@ -487,7 +507,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                           />
                         </div>
                         <span className="w-24 text-right font-mono font-medium text-emerald-500 shrink-0 text-[11px]">
-                          ${fair.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                          {cur}{fair.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                         </span>
                       </div>
                     </div>
@@ -511,13 +531,13 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                           <div>
                             <span className="text-muted-foreground block text-[10px]">Unit Variance</span>
                             <span className="font-semibold text-destructive">
-                              +${finding.variance_unit?.toFixed(2)}
+                              +{cur}{finding.variance_unit?.toFixed(2)}
                             </span>
                           </div>
                           <div>
                             <span className="text-muted-foreground block text-[10px]">Total Extraction</span>
                             <span className="font-semibold text-destructive">
-                              +${variance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                              +{cur}{variance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                             </span>
                           </div>
                         </div>
@@ -613,7 +633,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                       Severe price gouging & statutory red flags
                     </p>
                     <div className="text-xs font-mono font-semibold text-destructive pt-1">
-                      +${distribution.criticalLoss.toLocaleString("en-US", { minimumFractionDigits: 0 })}
+                      +{cur}{distribution.criticalLoss.toLocaleString("en-US", { minimumFractionDigits: 0 })}
                     </div>
                   </div>
 
@@ -630,7 +650,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                       Moderate variance above market median
                     </p>
                     <div className="text-xs font-mono font-semibold text-amber-500 pt-1">
-                      +${distribution.warningLoss.toLocaleString("en-US", { minimumFractionDigits: 0 })}
+                      +{cur}{distribution.warningLoss.toLocaleString("en-US", { minimumFractionDigits: 0 })}
                     </div>
                   </div>
 

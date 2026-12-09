@@ -12,6 +12,7 @@ interface AgentDebateCardProps {
   itemName: string;
   consensusPrice: number;
   quotedPrice: number;
+  currency?: string;
 }
 
 export const AgentDebateCard: React.FC<AgentDebateCardProps> = ({
@@ -19,7 +20,9 @@ export const AgentDebateCard: React.FC<AgentDebateCardProps> = ({
   itemName,
   consensusPrice,
   quotedPrice,
+  currency = "USD",
 }) => {
+  const cur = currency === "BDT" ? "৳" : "$";
   if (!transcript || transcript.length === 0) {
     return (
       <div className="p-3 text-xs text-muted-foreground italic bg-muted/20 rounded-lg">
@@ -59,10 +62,10 @@ export const AgentDebateCard: React.FC<AgentDebateCardProps> = ({
         </div>
         <div className="flex items-center gap-3 text-[11px] font-mono">
           <span className="text-muted-foreground">
-            Quoted: <strong className="text-foreground">${quotedPrice.toLocaleString()}</strong>
+            Quoted: <strong className="text-foreground">{cur}{quotedPrice.toLocaleString()}</strong>
           </span>
           <span className="text-emerald-400">
-            Consensus: <strong>${consensusPrice.toLocaleString()}</strong>
+            Consensus: <strong>{cur}{consensusPrice.toLocaleString()}</strong>
           </span>
         </div>
       </CardHeader>

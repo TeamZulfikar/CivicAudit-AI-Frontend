@@ -73,7 +73,7 @@ Item 5: 150W Commercial Outdoor LED Street Luminaires - Qty: 120 units - Quoted:
       .toUpperCase()
       .replace(/[^A-Z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
-      .slice(0, 24);
+      .slice(0, 48);
     if (cleanId && (tenderId === "TND-2025-089" || tenderId.startsWith("TND-"))) {
       setTenderId(`TND-${cleanId}`);
     }
