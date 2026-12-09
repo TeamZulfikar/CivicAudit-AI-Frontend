@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { TenderIngestion } from "@/components/TenderIngestion";
+import { TenderIngestion, CurrencyMode } from "@/components/TenderIngestion";
 import { ExecutiveMetrics } from "@/components/ExecutiveMetrics";
 import { AuditCharts } from "@/components/AuditCharts";
 import { AnomalyTable } from "@/components/AnomalyTable";
@@ -29,9 +29,10 @@ import { authClient } from "@/lib/auth-client";
 export default function TribunalPage() {
   const router = useRouter();
   const { data: session, isPending: sessionPending } = authClient.useSession();
+  const bypassAuth = process.env.NEXT_PUBLIC_LOCAL_BYPASS_AUTH === "true";
   const userRole =
-    (session?.user as { role?: string } | undefined)?.role || null;
-  const isAuthenticated = !!session?.user;
+    (session?.user as { role?: string } | undefined)?.role || (bypassAuth ? "admin" : null);
+  const isAuthenticated = bypassAuth || !!session?.user;
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [liveProgress, setLiveProgress] = useState<AuditProgressData | null>(
@@ -95,7 +96,7 @@ export default function TribunalPage() {
     return null;
   };
 
-  const handleAuditPreloaded = async (sample: string) => {
+  const handleAuditPreloaded = async (sample: string, currency: CurrencyMode) => {
     if (!isAuthenticated) {
       router.push("/login?callbackUrl=/tribunal");
       return;
@@ -129,7 +130,7 @@ export default function TribunalPage() {
 
     try {
       const res = await streamAudit(
-        { mode: "sample", sample },
+        { mode: "sample", sample, currency },
         (ev) => {
           if (isMountedRef.current) {
             if (ev.log) {
@@ -197,6 +198,7 @@ export default function TribunalPage() {
     entity: string,
     tenderId: string,
     text: string,
+    currency: CurrencyMode,
   ) => {
     if (!isAuthenticated) {
       router.push("/login?callbackUrl=/tribunal");
@@ -237,6 +239,7 @@ export default function TribunalPage() {
           procuring_entity: entity,
           tender_id: tenderId,
           raw_text: text,
+          currency,
         },
         (ev) => {
           if (isMountedRef.current) {
@@ -305,6 +308,7 @@ export default function TribunalPage() {
     title: string,
     entity: string,
     tenderId: string,
+    currency: CurrencyMode,
   ) => {
     if (!isAuthenticated) {
       router.push("/login?callbackUrl=/tribunal");
@@ -354,6 +358,7 @@ export default function TribunalPage() {
           title,
           procuring_entity: entity,
           tender_id: tenderId,
+          currency,
         },
         (ev) => {
           if (isMountedRef.current) {

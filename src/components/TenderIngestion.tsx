@@ -24,10 +24,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
+export type CurrencyMode = "USD" | "BDT";
+
 interface TenderIngestionProps {
-  onAuditPreloaded: (sample: string) => Promise<void>;
-  onAuditCustom: (title: string, entity: string, tenderId: string, text: string) => Promise<void>;
-  onUploadAndAudit: (file: File, title: string, entity: string, tenderId: string) => Promise<void>;
+  onAuditPreloaded: (sample: string, currency: CurrencyMode) => Promise<void>;
+  onAuditCustom: (title: string, entity: string, tenderId: string, text: string, currency: CurrencyMode) => Promise<void>;
+  onUploadAndAudit: (file: File, title: string, entity: string, tenderId: string, currency: CurrencyMode) => Promise<void>;
   isLoading: boolean;
   userRole?: string | null;
   isAuthenticated?: boolean;
@@ -44,6 +46,7 @@ export const TenderIngestion: React.FC<TenderIngestionProps> = ({
   isAuthenticated = false,
 }) => {
   const [activeTab, setActiveTab] = useState<IngestionTab>("samples");
+  const [currencyMode, setCurrencyMode] = useState<CurrencyMode>("USD");
   const [title, setTitle] = useState<string>("Municipal Procurement Docket");
   const [entity, setEntity] = useState<string>("Public Procurement Directorate");
   const [tenderId, setTenderId] = useState<string>("TND-2025-089");
@@ -160,6 +163,49 @@ Item 5: 150W Commercial Outdoor LED Street Luminaires - Qty: 120 units - Quoted:
           </div>
         )}
 
+        {/* Currency & Market Mode Selector (USD vs BDT) */}
+        <div className="p-3.5 rounded-xl border border-border/70 bg-muted/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+              <span>Tender Currency &amp; Market Mode</span>
+              <Badge variant="outline" className="text-[10px] font-mono px-1.5 py-0">
+                {currencyMode === "BDT" ? "৳ BDT" : "$ USD"}
+              </Badge>
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              {currencyMode === "BDT"
+                ? "Bangladesh Market Mode: Uses PWD SoR 2022 + Obscura Browser across BD suppliers (৳)."
+                : "International USD Mode: Uses Obscura Deep Browser across global wholesale markets ($)."}
+            </p>
+          </div>
+          <div className="inline-flex rounded-lg border border-border/80 bg-background p-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCurrencyMode("BDT")}
+              className={cn(
+                "px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer",
+                currencyMode === "BDT"
+                  ? "bg-emerald-600 text-white shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              ৳ BDT (Taka)
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurrencyMode("USD")}
+              className={cn(
+                "px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer",
+                currencyMode === "USD"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              $ USD (Dollar)
+            </button>
+          </div>
+        </div>
+
         {/* Modern 3-Way Mode Tabs Selector */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {tabsConfig.map((tab) => {
@@ -240,7 +286,7 @@ Item 5: 150W Commercial Outdoor LED Street Luminaires - Qty: 120 units - Quoted:
                 <Button
                   onClick={() => {
                     const sel = (document.getElementById("sampleSelect") as HTMLSelectElement).value;
-                    onAuditPreloaded(sel);
+                    onAuditPreloaded(sel, currencyMode);
                   }}
                   disabled={isLoading}
                   className="gap-2 h-9 px-4 text-xs font-medium cursor-pointer"
@@ -375,7 +421,7 @@ Item 5: 150W Commercial Outdoor LED Street Luminaires - Qty: 120 units - Quoted:
             <div className="flex justify-end pt-2">
               {canAudit ? (
                 <Button
-                  onClick={() => selectedFile && onUploadAndAudit(selectedFile, title, entity, tenderId)}
+                  onClick={() => selectedFile && onUploadAndAudit(selectedFile, title, entity, tenderId, currencyMode)}
                   disabled={isLoading || !selectedFile}
                   className="gap-2 h-9 px-4 text-xs font-medium cursor-pointer"
                 >
@@ -431,7 +477,7 @@ Item 5: 150W Commercial Outdoor LED Street Luminaires - Qty: 120 units - Quoted:
             <div className="flex justify-end pt-1">
               {canAudit ? (
                 <Button
-                  onClick={() => rawText.trim() && onAuditCustom(title, entity, tenderId, rawText)}
+                  onClick={() => rawText.trim() && onAuditCustom(title, entity, tenderId, rawText, currencyMode)}
                   disabled={isLoading || !rawText.trim()}
                   className="gap-2 h-9 px-4 text-xs font-medium cursor-pointer"
                 >

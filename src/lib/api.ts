@@ -18,6 +18,7 @@ export async function streamAudit(
     raw_text?: string;
     filename?: string;
     file_base64?: string;
+    currency?: "USD" | "BDT";
   },
   onEvent: (event: StreamEvent) => void,
   signal?: AbortSignal
