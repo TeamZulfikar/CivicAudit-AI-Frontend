@@ -62,7 +62,7 @@ export const AdminDossierVault: React.FC = () => {
   // Active audit id from current route
   const activeAuditId = pathname?.startsWith("/audit/") ? pathname.split("/")[2] : undefined;
 
-  const fetchAudits = async () => {
+  const fetchAudits = React.useCallback(async () => {
     setIsLoading(true);
     try {
       const res = await fetch("/api/audits", { cache: "no-store" });
@@ -75,18 +75,35 @@ export const AdminDossierVault: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchAudits();
+    let active = true;
+    const loadInitial = async () => {
+      try {
+        const res = await fetch("/api/audits", { cache: "no-store" });
+        if (res.ok && active) {
+          const data = await res.json();
+          setAudits(data.audits || []);
+        }
+      } catch (err) {
+        console.warn("Failed to fetch audit history:", err);
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    };
+    void loadInitial();
 
     const handleAuditCreated = () => {
-      fetchAudits();
+      void fetchAudits();
     };
 
     window.addEventListener("audit-created", handleAuditCreated);
-    return () => window.removeEventListener("audit-created", handleAuditCreated);
-  }, []);
+    return () => {
+      active = false;
+      window.removeEventListener("audit-created", handleAuditCreated);
+    };
+  }, [fetchAudits]);
 
   // Keyboard shortcut listener (Cmd/Ctrl + K or Escape)
   useEffect(() => {

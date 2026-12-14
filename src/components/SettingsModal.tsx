@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Save, Zap, AlertCircle, CheckCircle2, ShieldAlert, Cpu, Check, Loader2 } from "lucide-react";
 import { SettingsResponse, SettingsPayload, AITestResponse } from "@/types/audit";
 import { saveSettings, testAIConnection } from "@/lib/api";
@@ -30,11 +30,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   currentSettings,
   onSettingsUpdated,
 }) => {
-  const [provider, setProvider] = useState<string>("auto");
-  const [councilMode, setCouncilMode] = useState<"llm" | "hybrid" | "deterministic">("llm");
+  const [provider, setProvider] = useState<string>(currentSettings?.llm_provider || "auto");
+  const [councilMode, setCouncilMode] = useState<"llm" | "hybrid" | "deterministic">(currentSettings?.council_mode || "llm");
   const [apiKey, setApiKey] = useState<string>("");
-  const [openrouterModel, setOpenrouterModel] = useState<string>("meta-llama/llama-3.3-70b-instruct:free");
-  const [openrouterAutoFree, setOpenrouterAutoFree] = useState<boolean>(true);
+  const [openrouterModel, setOpenrouterModel] = useState<string>(currentSettings?.openrouter_model || "openrouter/free");
+  const [openrouterAutoFree, setOpenrouterAutoFree] = useState<boolean>(currentSettings?.openrouter_auto_free ?? true);
+  const [syncedSettings, setSyncedSettings] = useState<SettingsResponse | null>(currentSettings);
 
   const [saving, setSaving] = useState<boolean>(false);
   const [testing, setTesting] = useState<boolean>(false);
@@ -42,14 +43,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<boolean>(false);
 
-  useEffect(() => {
-    if (currentSettings) {
-      setProvider(currentSettings.llm_provider || "auto");
-      setCouncilMode(currentSettings.council_mode || "llm");
-      setOpenrouterModel(currentSettings.openrouter_model || "meta-llama/llama-3.3-70b-instruct:free");
-      setOpenrouterAutoFree(currentSettings.openrouter_auto_free ?? true);
-    }
-  }, [currentSettings]);
+  if (currentSettings && currentSettings !== syncedSettings) {
+    setSyncedSettings(currentSettings);
+    setProvider(currentSettings.llm_provider || "auto");
+    setCouncilMode(currentSettings.council_mode || "llm");
+    setOpenrouterModel(currentSettings.openrouter_model || "openrouter/free");
+    setOpenrouterAutoFree(currentSettings.openrouter_auto_free ?? true);
+  }
 
   const handleSave = async () => {
     setSaving(true);
@@ -238,7 +238,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   value={openrouterModel}
                   onChange={(e) => setOpenrouterModel(e.target.value)}
                   className="text-xs font-mono h-8"
-                  placeholder="meta-llama/llama-3.3-70b-instruct:free"
+                  placeholder="openrouter/free"
                 />
               </div>
             </div>

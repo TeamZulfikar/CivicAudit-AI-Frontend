@@ -64,7 +64,7 @@ export default function AdminUsersPage() {
   const [error, setError] = useState<string | null>(null);
   const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
 
-  const fetchUsers = async () => {
+  const fetchUsers = React.useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
@@ -79,12 +79,29 @@ export default function AdminUsersPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    if (!sessionPending && isAdmin) {
-      fetchUsers();
-    }
+    if (sessionPending || !isAdmin) return;
+    let active = true;
+    const load = async () => {
+      try {
+        const res = await fetch("/api/admin/users");
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Failed to load users");
+        }
+        if (active) setUsers(data.users || []);
+      } catch (err: unknown) {
+        if (active) setError(err instanceof Error ? err.message : "Error retrieving user database");
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
   }, [sessionPending, isAdmin]);
 
   const handleToggleRole = async (targetUser: UserListItem) => {

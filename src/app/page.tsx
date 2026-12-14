@@ -8,11 +8,6 @@ import {
   ArrowRight,
   Database,
   FileText,
-  Terminal,
-  ShieldCheck,
-  Sparkles,
-  Layers,
-  ShieldAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -141,6 +136,16 @@ export default function Home() {
                   className="rounded-[3px] border-[#d1d5db] dark:border-white/20 hover:bg-muted font-mono text-xs px-5 py-2.5 cursor-pointer"
                 >
                   <span>Forensic Methodology</span>
+                </Button>
+              </Link>
+
+              <Link href="/docs">
+                <Button
+                  variant="outline"
+                  size="default"
+                  className="rounded-[3px] border-[#d1d5db] dark:border-white/20 hover:bg-muted font-mono text-xs px-5 py-2.5 cursor-pointer"
+                >
+                  <span>Documentation (/docs)</span>
                 </Button>
               </Link>
             </div>

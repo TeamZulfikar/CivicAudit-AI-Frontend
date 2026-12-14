@@ -3,316 +3,540 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  BookOpen,
-  ExternalLink,
-  ShieldCheck,
   Activity,
-  Server,
-  Lock,
-  Layers,
-  CheckCircle2,
   AlertTriangle,
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
   Cpu,
+  Database,
+  FileCheck2,
+  FileSearch,
+  GitBranch,
+  Layers,
+  Scale,
+  Server,
+  ShieldAlert,
+  ShieldCheck,
+  Terminal,
+  Zap,
 } from "lucide-react";
-import { API_BASE_URL } from "@/lib/api";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { API_BASE_URL } from "@/lib/api";
 
-interface HealthPayload {
+interface BackendHealth {
   status: string;
-  active_brain?: string;
-  council_mode?: string;
+  version?: string;
+  engine?: string;
 }
 
+const PIPELINE_STAGES = [
+  {
+    step: "01",
+    slug: "upload",
+    title: "Upload & Intake",
+    module: "web_server.py (/api/audit_stream, /api/upload_tender)",
+    detail:
+      "Accepts preloaded sample dockets (JSON/CSV), pasted plain-text BoQs, or base64-encoded PDF, CSV, XLSX, XLS, TXT, and JSON documents alongside the explicit currency mode (USD or BDT).",
+  },
+  {
+    step: "02",
+    slug: "parse",
+    title: "Table-Aware Parse",
+    module: "FileExtractor · ProcurementParserTool · boq_parser.py",
+    detail:
+      "Extracts embedded PDF tables (pdfplumber/pypdf) and spreadsheets (openpyxl/pandas), joins wrapped continuation lines, normalizes Bengali digits (০–৯ to 0–9), and filters summary/subtotal/VAT/AIT/N.B. footer rows.",
+  },
+  {
+    step: "03",
+    slug: "spec normalisation",
+    title: "Spec Normalisation & Domain Routing",
+    module: "spec_normalizer.py · domain_skills.py",
+    detail:
+      "Canonicalizes synonymous units (sft -> sqft, cum, nos/pcs, kg, m), expands spelled-out numbers and Bengali unit tokens, extracts typed specs (CPU, RAM, SSD, rebar dia, pipe size), and classifies domains without LLM calls.",
+  },
+  {
+    step: "04",
+    slug: "SoR matching",
+    title: "Statutory SoR Matching",
+    module: "MarketVerifierTool._match_pwd_sor · engine_sor/sor_matcher.py",
+    detail:
+      "Scores token overlap (with double weight on numerical specs like 125 mm or 1:4) against the bundled PWD Schedule of Rates 2022 JSON and converts compatible units (sqm <-> sqft, cum <-> cft, kg <-> tonne, m <-> rft); incompatible units are skipped rather than force-compared.",
+  },
+  {
+    step: "05",
+    slug: "market fallback",
+    title: "Wholesale Index & Web Market Fallback",
+    module: "MarketVerifierTool.query_benchmark · _is_price_sane",
+    detail:
+      "When no statutory SoR entry fits (such as IT hardware or non-PWD goods), consults local wholesale benchmarks and live search (local Obscura CDP browser if running on port 9222, falling back to Serper, DuckDuckGo, or Tavily) with FX normalization and extreme outlier filtering.",
+  },
+  {
+    step: "06",
+    slug: "deterministic verdict",
+    title: "Arithmetic & Deterministic Verdict",
+    module: "check_boq_arithmetic · AnomalyEngineTool.evaluate_item",
+    detail:
+      "Verifies Qty x Quoted Unit Rate = Quoted Total. If NO_BENCHMARK is returned (confidence 0.0), items bypass the AI council cleanly as UNVERIFIED. Otherwise, deterministic baseline consensus is computed (Floor * 1.22 statutory allowance) against +30% Warning and +75% Critical thresholds.",
+  },
+  {
+    step: "07",
+    slug: "Scout/Advocate/Auditor council",
+    title: "Scout / Advocate / Auditor Council",
+    module: "MultiAgentPriceCouncil · system_prompts.py",
+    detail:
+      "In llm mode (or only on flagged items in hybrid mode), Agent Scout verifies the 1-unit market floor, Agent Advocate defends statutory overheads (+20–25% VAT, AIT, freight, profit, or SLA margins), and the Chief Forensic Auditor outputs a bounded JSON ruling and consensus rate.",
+  },
+  {
+    step: "08",
+    slug: "evidence dossier",
+    title: "Evidence Dossier Compilation",
+    module: "DossierGeneratorTool.compile_dossier · render_markdown",
+    detail:
+      "Assembles line-by-line verdicts, evidence tiers (PWD_SOR_2022, LIVE_WEB_VERIFIED, INTERNAL_REFERENCE_CATALOG, or UNVERIFIED), net overcharge exposure (excluding UNVERIFIED lines), and a SHA-256 verifiable Markdown forensic dossier saved to the audit ledger.",
+  },
+];
+
+const GUARDRAILS = [
+  {
+    title: "Unit Checks & Conversion Gates",
+    badge: "UNIT INTEGRITY",
+    icon: Layers,
+    summary:
+      "Prevents cross-unit hallucinations (e.g., piece vs. box, 1 m vs. 305 m cable spool, or Sqm vs. Sqft).",
+    points: [
+      "domain_skills.normalize_unit and sor_matcher canonicalize metric and imperial units and convert compatible families (cum <-> cft, sqm <-> sqft, kg <-> tonne, metre <-> rft) before comparing prices.",
+      "Candidate SoR matches with non-convertible units are skipped rather than force-compared.",
+      "All Scout, Advocate, and Chief Auditor prompts lock evaluation strictly to 1 unit of the active item (unit_verified) rather than total line quantity or whole-lot assemblies.",
+    ],
+  },
+  {
+    title: "Currency Checks & Explicit Mode",
+    badge: "BDT / USD ISOLATION",
+    icon: Scale,
+    summary:
+      "Stops raw Taka numbers from being scored against USD market schedules or vice versa.",
+    points: [
+      "The Tribunal UI passes an explicit currency selection (BDT ৳ or USD $) on every audit run instead of relying solely on noisy symbol heuristics.",
+      "Configurable FX conversion (FX_BDT_PER_USD, default 124.75) translates USD benchmarks when auditing BDT tenders and PWD SoR BDT ceilings when currency is normalized.",
+      "Chief Forensic Auditor prompts require consensus_price strictly in the active tender currency.",
+    ],
+  },
+  {
+    title: "Consensus Clamp & Sanity Filter",
+    badge: "FLOOR * [0.90, 1.50]",
+    icon: ShieldCheck,
+    summary:
+      "Bounds LLM price estimates so hallucinated lot sums cannot erase fraud or invent false overcharges.",
+    points: [
+      "MultiAgentPriceCouncil._parse_auditor_decision clamps any model-generated consensus_price to [Floor * 0.90, Floor * 1.50] relative to the verified market/statutory floor.",
+      "MarketVerifierTool._is_price_sane rejects extreme outlier quotes extracted from ambiguous web snippets before they reach council deliberation.",
+      "Temperature is pinned to 0.0 for inference to reduce run-to-run variance on borderline unit rates.",
+    ],
+  },
+  {
+    title: "UNVERIFIED / NO_BENCHMARK Handling",
+    badge: "ZERO FABRICATION",
+    icon: ShieldAlert,
+    summary:
+      "Unknown or proprietary items without evidence are marked UNVERIFIED for human review instead of guessing a price.",
+    points: [
+      "When SoR matching, local benchmarks, and web searches yield no valid price, MarketVerifierTool returns NO_BENCHMARK (fair_market_price = 0.0, confidence = 0.0).",
+      "AuditorOrchestrator skips LLM council deliberation on NO_BENCHMARK items so the model never invents a synthetic consensus ceiling.",
+      "AnomalyEngineTool labels those lines UNVERIFIED (rendered in dossiers as UNVERIFIED) and excludes them from critical gouging counts and inflated overcharge totals.",
+    ],
+  },
+];
+
+const TOKEN_OPTIMISATIONS = [
+  {
+    name: "Deterministic Domain Routing",
+    tag: "0 LLM TOKENS",
+    description:
+      "domain_skills.classify_domain and normalize_unit route each line item into civil_works, it_electronics, medical_machinery, or general_goods in pure Python using regex/keyword rules. Instead of sending one huge generic prompt with every procurement domain rule, only the matching compact skill brief is injected.",
+  },
+  {
+    name: "Micro-Batching (>50 Items)",
+    tag: "BATCH_SIZE = 20",
+    description:
+      "When a tender exceeds 50 line items (or COUNCIL_BATCH_SIZE > 1), ConsensusCouncil.deliberate_batch groups lines into chunks of up to 20 items sharing one batch domain preamble rather than issuing 3 separate conversational turns per single item.",
+  },
+  {
+    name: "Deterministic & Hybrid Execution Modes",
+    tag: "COUNCIL_MODE",
+    description:
+      "COUNCIL_MODE=deterministic evaluates arithmetic checks, statutory floor +22% consensus allowance (Floor * 1.22), and +30% / +75% risk thresholds mathematically using 0 council LLM tokens. COUNCIL_MODE=hybrid runs deterministic pricing on compliant items and reserves LLM tribunal debate only for flagged anomalies.",
+  },
+];
+
+const LIMITATIONS = [
+  {
+    title: "No OCR on Image-Only Scanned PDFs",
+    detail:
+      "boq_parser detects image-only PDF pages and reports image_only_pages / ocr_attempted metadata, but Tesseract is not installed in requirements.txt. Scanned PDFs without an embedded text layer cannot be parsed reliably yet.",
+  },
+  {
+    title: "No Dedicated Abnormally-Low-Bid Tier",
+    detail:
+      "Items quoted well below market benchmarks (e.g., potential predatory underbidding or decimal typos) currently fall under Quoted <= Consensus * 1.30 and are labeled NORMAL with zero false criticals; a separate ABNORMALLY_LOW_BID flag is not implemented.",
+  },
+  {
+    title: "Statutory SoR Baseline Is 2022 PWD Rates",
+    detail:
+      "Bundled offline statutory civil rates come from PWD Schedule of Rates 2022 JSON (dhaka default zone). Post-2022 commodity inflation must be bridged by live web fallback or explicit zone/FX calibration.",
+  },
+  {
+    title: "Obscura Browser Requires External Daemon",
+    detail:
+      "Live interactive browser pricing queries an external Obscura CDP server on localhost port 9222. When Obscura is not running, the backend falls back automatically to HTTP search APIs (Serper / DuckDuckGo / Tavily) and the offline benchmark index.",
+  },
+  {
+    title: "Report Formats, Multi-Bidder & Manual Overrides",
+    detail:
+      "Dossiers currently export as Markdown (.md) and persist run records in PostgreSQL (AuditRun). Native PDF/XLSX dossier export, side-by-side multi-bidder cartel comparison across competing vendor submissions, and manual UI unit-price overrides are not implemented yet.",
+  },
+];
+
+const API_ENDPOINTS = [
+  { method: "GET", path: "/api/health", desc: "Service health status and active engine version" },
+  { method: "GET", path: "/api/settings", desc: "Current LLM provider, active council mode, and configured key availability" },
+  { method: "POST", path: "/api/save_settings", desc: "Update provider / council mode (enforces X-Admin-Secret when ADMIN_API_SECRET is set)" },
+  { method: "POST", path: "/api/test_ai", desc: "Live connectivity check against the configured LLM backend" },
+  { method: "GET", path: "/api/audit", desc: "Run synchronous audit on a bundled sample tender JSON/CSV" },
+  { method: "POST", path: "/api/audit_custom", desc: "Audit raw pasted plain-text BoQ lines" },
+  { method: "POST", path: "/api/upload_tender", desc: "Upload base64-encoded PDF, XLSX, CSV, TXT, or JSON tender document" },
+  { method: "POST", path: "/api/audit_stream", desc: "Server-Sent Events (SSE) endpoint streaming live pipeline logs and final dossier" },
+];
+
 export default function DocsPage() {
-  const [health, setHealth] = useState<HealthPayload | null>(null);
-  const [apiError, setApiError] = useState<boolean>(false);
+  const [health, setHealth] = useState<BackendHealth | null>(null);
+  const [healthError, setHealthError] = useState(false);
 
   useEffect(() => {
     let active = true;
-    const probe = async () => {
-      try {
-        const res = await fetch(`${API_BASE_URL}/api/health`, {
-          cache: "no-store",
-          signal: AbortSignal.timeout(3500),
-        });
-        if (!res.ok) throw new Error("Health probe failed");
-        const data = (await res.json()) as HealthPayload;
+    fetch(`${API_BASE_URL}/api/health`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((data: BackendHealth) => {
         if (active) setHealth(data);
-      } catch {
-        if (active) setApiError(true);
-      }
-    };
-    probe();
+      })
+      .catch(() => {
+        if (active) setHealthError(true);
+      });
     return () => {
       active = false;
     };
   }, []);
 
-  const endpoints = [
-    { method: "GET", path: "/api/health", auth: "Public", desc: "Lightweight service & active LLM provider status." },
-    { method: "GET", path: "/docs", auth: "Public", desc: "Live interactive FastAPI Swagger OpenAPI Explorer." },
-    { method: "GET", path: "/openapi.json", auth: "Public", desc: "Machine-readable OpenAPI 3.1 schema specification." },
-    { method: "POST", path: "/api/audit_stream", auth: "Authenticated UI / CORS", desc: "SSE real-time 4-stage audit execution stream with explicit BDT/USD currency mode." },
-    { method: "POST", path: "/api/upload_tender", auth: "Authenticated UI / CORS", desc: "Ingests PDF (table-aware pdfplumber BoQ), XLSX, CSV, or JSON dockets up to 25MB." },
-    { method: "POST", path: "/api/save_settings", auth: "X-Admin-Secret (if set)", desc: "Runtime LLM provider & council mode switching with CRLF .env injection protection." },
-  ];
-
-  const evidenceTiers = [
-    { tier: "LIVE_WEB_VERIFIED", desc: "Extracted directly from real scrolled vendor product pages via Obscura CDP or live search URLs." },
-    { tier: "PWD_SOR_2022", desc: "Authoritative Bangladesh Public Works Department Schedule of Rates 2022 (Civil + E/M, zone-aware)." },
-    { tier: "INTERNAL_REFERENCE_CATALOG", desc: "Internal structured reference schedule fallback (transparently tagged, no synthetic external URLs)." },
-    { tier: "LLM_HEURISTIC_ESTIMATE", desc: "AI model semantic estimate when web and catalog matches are unavailable (flagged as unverified source)." },
-    { tier: "UNVERIFIED", desc: "NO_BENCHMARK matched; completely excluded from gouging index, variance loss, and consensus debate." },
-  ];
-
-  const evaluationRows = [
-    { model: "Ablation: Legacy Raw Heuristic (No UNVERIFIED / Math)", acc: "90.0%", prec: "100.0%", rec: "100.0%", f1: "100.0%", unv: "0.0%", math: "0/1", lat: "0.01 ms" },
-    { model: "Deterministic Statutory Council (Zero-Token Baseline)", acc: "100.0%", prec: "100.0%", rec: "100.0%", f1: "100.0%", unv: "100.0%", math: "1/1", lat: "1.61 ms" },
-    { model: "Groq openai/gpt-oss-20b + Domain Skills [LIVE]", acc: "100.0%", prec: "100.0%", rec: "100.0%", f1: "100.0%", unv: "100.0%", math: "1/1", lat: "593.40 ms" },
-    { model: "Groq qwen/qwen3.8-27b + Domain Skills [LIVE]", acc: "100.0%", prec: "100.0%", rec: "100.0%", f1: "100.0%", unv: "100.0%", math: "1/1", lat: "795.11 ms" },
-    { model: "DeepSeek deepseek-chat + Domain Skills [LIVE]", acc: "100.0%", prec: "100.0%", rec: "100.0%", f1: "100.0%", unv: "100.0%", math: "1/1", lat: "2345.82 ms" },
-  ];
-
   return (
-    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/60 pb-5">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-primary" />
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
-              CivicAudit AI Documentation &amp; Live API Portal
+    <main className="max-w-7xl w-full mx-auto px-3 sm:px-6 py-6 sm:py-8 space-y-8 font-sans">
+      {/* Header / Overview Banner */}
+      <section className="relative isolate rounded-[4px] border border-[#d1d5db] dark:border-white/15 bg-card/60 backdrop-blur-md p-6 sm:p-8 shadow-sm">
+        <span aria-hidden="true" className="absolute size-[5px] bg-[#19c7e8] -top-[3px] -left-[3px]" />
+        <span aria-hidden="true" className="absolute size-[5px] bg-[#19c7e8] -top-[3px] -right-[3px]" />
+        <span aria-hidden="true" className="absolute size-[5px] bg-[#19c7e8] -bottom-[3px] -left-[3px]" />
+        <span aria-hidden="true" className="absolute size-[5px] bg-[#19c7e8] -bottom-[3px] -right-[3px]" />
+
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div className="space-y-3 max-w-3xl">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-[3px] border border-[#19c7e8]/30 bg-[#19c7e8]/10 font-mono text-[11px] text-[#19c7e8]">
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>CIVICAUDIT AI · PUBLIC DOCUMENTATION (/docs)</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              System Architecture, Guardrails &amp; Operator Reference
             </h1>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              CivicAudit AI is an open public-procurement forensic auditing engine built to inspect Bills of
+              Quantities (BoQs) against statutory schedules and live market benchmarks, verify arithmetic consistency,
+              deliberate edge cases through a bounded three-agent tribunal (Scout, Advocate, Chief Auditor), and emit
+              SHA-256 verifiable Markdown evidence dossiers.
+            </p>
+            <div className="pt-1 flex flex-wrap items-center gap-3">
+              <Link href="/tribunal">
+                <Button className="rounded-[3px] border border-[#d1d5db] dark:border-white/20 bg-[#19c7e8] text-black hover:opacity-90 font-mono text-xs font-semibold px-5 py-2 cursor-pointer gap-2">
+                  <span>Open Tribunal Workspace</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Button>
+              </Link>
+              <Link href="/">
+                <Button
+                  variant="outline"
+                  className="rounded-[3px] border-[#d1d5db] dark:border-white/20 font-mono text-xs px-4 py-2 cursor-pointer"
+                >
+                  <span>Back to Overview</span>
+                </Button>
+              </Link>
+            </div>
           </div>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
-            Technical reference covering the Multi-Agent Procurement Tribunal, Zero-Token Domain Skills,
-            Evidence Provenance Tiers, Security Controls, and Model Evaluation Harness.
+
+          {/* Live API Status Tile */}
+          <div className="shrink-0 w-full lg:w-80 rounded-[4px] border border-[#d1d5db] dark:border-white/10 bg-background/70 p-4 space-y-3 font-mono text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground flex items-center gap-1.5">
+                <Server className="w-3.5 h-3.5 text-[#19c7e8]" />
+                Backend API Target
+              </span>
+              {health ? (
+                <span className="inline-flex items-center gap-1 text-emerald-500">
+                  <Activity className="w-3 h-3" /> ONLINE
+                </span>
+              ) : healthError ? (
+                <span className="text-amber-500">OFFLINE / STANDBY</span>
+              ) : (
+                <span className="text-muted-foreground">CHECKING...</span>
+              )}
+            </div>
+            <div className="text-[11px] break-all text-foreground/90 bg-muted/40 px-2.5 py-1.5 rounded-[3px] border border-[#d1d5db]/60 dark:border-white/10">
+              {API_BASE_URL}
+            </div>
+            {health?.version && (
+              <div className="text-[11px] text-muted-foreground">
+                Version: <span className="text-foreground">{health.version}</span>
+              </div>
+            )}
+            <div className="flex items-center gap-3 pt-1 text-[11px]">
+              <a
+                href={`${API_BASE_URL}/docs`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-[#19c7e8] hover:underline"
+              >
+                FastAPI Swagger (/docs)
+              </a>
+              <span className="text-muted-foreground">·</span>
+              <a
+                href={`${API_BASE_URL}/redoc`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-[#19c7e8] hover:underline"
+              >
+                ReDoc
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* How to Use CivicAudit */}
+      <section className="space-y-4">
+        <div className="flex items-center gap-2">
+          <Terminal className="w-4 h-4 text-[#19c7e8]" />
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">
+            What It Does &amp; How to Run an Audit
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          {[
+            {
+              num: "Step 1",
+              title: "Select Currency & Input",
+              body: "In /tribunal, pick USD ($) or BDT (৳) to match your BoQ, then choose a bundled sample docket, paste raw lines, or upload a PDF, XLSX, CSV, TXT, or JSON file.",
+            },
+            {
+              num: "Step 2",
+              title: "Pick Council Mode",
+              body: "Use deterministic for zero-token statutory formula evaluation, hybrid to reserve LLM deliberation for anomalies, or llm for full Scout/Advocate/Auditor debate.",
+            },
+            {
+              num: "Step 3",
+              title: "Stream Live Verification",
+              body: "The backend streams each line over SSE (/api/audit_stream): unit normalization, PWD SoR 2022 matching or live web price lookup, arithmetic verification, and tribunal consensus.",
+            },
+            {
+              num: "Step 4",
+              title: "Review Findings & Dossier",
+              body: "Inspect flagged WARNING (>+30%) and CRITICAL (>+75%) items alongside UNVERIFIED items, review source URLs/SoR codes, and download the SHA-256 signed Markdown dossier.",
+            },
+          ].map((step) => (
+            <div
+              key={step.num}
+              className="p-4 rounded-[4px] border border-[#d1d5db] dark:border-white/10 bg-card/60 space-y-2"
+            >
+              <div className="font-mono text-[11px] font-semibold text-[#19c7e8] uppercase">
+                {step.num}
+              </div>
+              <h3 className="text-sm font-semibold text-foreground">{step.title}</h3>
+              <p className="text-xs text-muted-foreground leading-relaxed">{step.body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <div aria-hidden="true" className="h-5 w-full border-y border-[#d1d5db] dark:border-white/10 hatched-divider" />
+
+      {/* 8-Stage End-to-End Data Flow */}
+      <section className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <GitBranch className="w-4 h-4 text-[#19c7e8]" />
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+              8-Stage Forensic Data Flow
+            </h2>
+          </div>
+          <p className="font-mono text-[11px] text-muted-foreground">
+            upload &rarr; parse &rarr; spec normalisation &rarr; SoR matching &rarr; market fallback &rarr; deterministic verdict &rarr; council &rarr; evidence dossier
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <a href={`${API_BASE_URL}/docs`} target="_blank" rel="noopener noreferrer">
-            <Button size="sm" className="gap-1.5 text-xs cursor-pointer">
-              <Server className="w-3.5 h-3.5" />
-              <span>Open Live Swagger /docs</span>
-              <ExternalLink className="w-3 h-3" />
-            </Button>
-          </a>
-          <Link href="/tribunal">
-            <Button variant="outline" size="sm" className="text-xs cursor-pointer">
-              Launch Tribunal
-            </Button>
-          </Link>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {PIPELINE_STAGES.map((stage) => (
+            <div
+              key={stage.step}
+              className="p-4 rounded-[4px] border border-[#d1d5db] dark:border-white/10 bg-card/60 flex flex-col justify-between space-y-3"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-[3px] bg-[#19c7e8]/15 text-[#19c7e8] border border-[#19c7e8]/30">
+                    {stage.step} · {stage.slug}
+                  </span>
+                </div>
+                <h3 className="text-sm font-semibold text-foreground">{stage.title}</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">{stage.detail}</p>
+              </div>
+              <div className="pt-2 border-t border-[#d1d5db]/60 dark:border-white/10 font-mono text-[10px] text-muted-foreground break-words">
+                {stage.module}
+              </div>
+            </div>
+          ))}
         </div>
-      </div>
+      </section>
 
-      {/* Live API Telemetry Card */}
-      <Card className="border-border/70 bg-card/90">
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <CardTitle className="text-sm font-bold flex items-center gap-2">
-              <Activity className="w-4 h-4 text-primary" />
-              <span>Live Backend Connection &amp; OpenAPI Status</span>
-            </CardTitle>
-            {health ? (
-              <Badge variant="outline" className="text-emerald-500 border-emerald-500/40 gap-1 font-mono text-[11px]">
-                <CheckCircle2 className="w-3 h-3" />
-                ONLINE ({health.active_brain || "Active"})
-              </Badge>
-            ) : apiError ? (
-              <Badge variant="destructive" className="gap-1 font-mono text-[11px]">
-                <AlertTriangle className="w-3 h-3" />
-                BACKEND OFFLINE ({API_BASE_URL})
-              </Badge>
-            ) : (
-              <Badge variant="secondary" className="font-mono text-[11px]">
-                PROBING...
-              </Badge>
-            )}
-          </div>
-          <CardDescription className="text-xs">
-            Interactive OpenAPI schema &amp; Swagger endpoint served at{" "}
-            <code className="text-foreground">{API_BASE_URL}/docs</code>
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-          <div className="p-3 rounded-lg border border-border/60 bg-muted/20">
-            <div className="text-muted-foreground text-[11px]">Swagger UI Endpoint</div>
-            <a
-              href={`${API_BASE_URL}/docs`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-mono text-primary hover:underline flex items-center gap-1 mt-1 break-all"
+      {/* Forensic Guardrails */}
+      <section className="space-y-4">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-emerald-500" />
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">
+            Forensic Guardrails
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {GUARDRAILS.map((g) => {
+            const Icon = g.icon;
+            return (
+              <div
+                key={g.title}
+                className="p-5 rounded-[4px] border border-[#d1d5db] dark:border-white/10 bg-card/60 space-y-3"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-[3px] bg-[#19c7e8]/10 border border-[#19c7e8]/30 flex items-center justify-center text-[#19c7e8] shrink-0">
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-semibold text-foreground">{g.title}</h3>
+                      <p className="text-xs text-muted-foreground">{g.summary}</p>
+                    </div>
+                  </div>
+                  <span className="font-mono text-[10px] px-2 py-0.5 rounded-[3px] border border-[#d1d5db] dark:border-white/15 bg-muted/50 text-foreground shrink-0">
+                    {g.badge}
+                  </span>
+                </div>
+                <ul className="space-y-1.5 text-xs text-muted-foreground list-disc pl-5 leading-relaxed">
+                  {g.points.map((pt, idx) => (
+                    <li key={idx}>{pt}</li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Token Optimisation */}
+      <section className="space-y-4">
+        <div className="flex items-center gap-2">
+          <Zap className="w-4 h-4 text-[#19c7e8]" />
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">
+            Token Optimisation &amp; Cost Control
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {TOKEN_OPTIMISATIONS.map((opt) => (
+            <div
+              key={opt.name}
+              className="p-5 rounded-[4px] border border-[#d1d5db] dark:border-white/10 bg-card/60 space-y-2.5"
             >
-              <span>{API_BASE_URL}/docs</span>
-              <ExternalLink className="w-3 h-3 shrink-0" />
-            </a>
-          </div>
-          <div className="p-3 rounded-lg border border-border/60 bg-muted/20">
-            <div className="text-muted-foreground text-[11px]">ReDoc Documentation</div>
-            <a
-              href={`${API_BASE_URL}/redoc`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-mono text-primary hover:underline flex items-center gap-1 mt-1 break-all"
-            >
-              <span>{API_BASE_URL}/redoc</span>
-              <ExternalLink className="w-3 h-3 shrink-0" />
-            </a>
-          </div>
-          <div className="p-3 rounded-lg border border-border/60 bg-muted/20">
-            <div className="text-muted-foreground text-[11px]">Council Mode</div>
-            <div className="font-mono font-semibold text-foreground mt-1 uppercase">
-              {health?.council_mode || "LLM / HYBRID / DETERMINISTIC"}
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-foreground">{opt.name}</h3>
+                <span className="font-mono text-[10px] px-2 py-0.5 rounded-[3px] bg-[#19c7e8]/15 text-[#19c7e8] border border-[#19c7e8]/30 shrink-0">
+                  {opt.tag}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">{opt.description}</p>
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          ))}
+        </div>
+      </section>
 
-      {/* API Endpoints Reference */}
-      <Card className="border-border/70 bg-card/90">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-bold flex items-center gap-2">
-            <Layers className="w-4 h-4 text-primary" />
-            <span>Core REST &amp; SSE API Endpoints</span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="overflow-x-auto">
-          <table className="w-full text-xs border-collapse">
+      {/* Known Limitations (Stated Honestly) */}
+      <section className="rounded-[4px] border border-amber-500/30 bg-amber-500/5 p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-2 text-amber-500">
+          <AlertTriangle className="w-4 h-4" />
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">
+            Known Limitations (Stated Honestly)
+          </h2>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          The following capabilities are either partially implemented or intentionally unimplemented in the current
+          codebase and should be understood before relying on automated verdicts:
+        </p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {LIMITATIONS.map((lim) => (
+            <div
+              key={lim.title}
+              className="p-4 rounded-[4px] border border-[#d1d5db] dark:border-white/10 bg-background/70 space-y-1.5"
+            >
+              <h3 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                <FileSearch className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                <span>{lim.title}</span>
+              </h3>
+              <p className="text-xs text-muted-foreground leading-relaxed">{lim.detail}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Backend Endpoint Reference */}
+      <section className="space-y-3">
+        <div className="flex items-center gap-2">
+          <Cpu className="w-4 h-4 text-[#19c7e8]" />
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">
+            Backend HTTP &amp; Streaming Endpoints
+          </h2>
+        </div>
+        <div className="rounded-[4px] border border-[#d1d5db] dark:border-white/10 bg-card/60 overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-border/60 text-left font-mono text-[11px] text-muted-foreground">
-                <th className="py-2 pr-4">Method</th>
-                <th className="py-2 pr-4">Endpoint</th>
-                <th className="py-2 pr-4">Access Control</th>
-                <th className="py-2">Purpose</th>
+              <tr className="border-b border-[#d1d5db] dark:border-white/10 bg-muted/40 font-mono text-[11px] text-muted-foreground">
+                <th className="py-2.5 px-4">Method</th>
+                <th className="py-2.5 px-4">Endpoint</th>
+                <th className="py-2.5 px-4">Purpose</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/40">
-              {endpoints.map((ep) => (
-                <tr key={ep.path}>
-                  <td className="py-2.5 pr-4 font-mono font-bold text-primary">{ep.method}</td>
-                  <td className="py-2.5 pr-4 font-mono text-foreground">{ep.path}</td>
-                  <td className="py-2.5 pr-4">
-                    <Badge variant="outline" className="text-[10px] font-mono">
-                      {ep.auth}
-                    </Badge>
-                  </td>
-                  <td className="py-2.5 text-muted-foreground">{ep.desc}</td>
+            <tbody className="divide-y divide-[#d1d5db]/60 dark:divide-white/10">
+              {API_ENDPOINTS.map((ep) => (
+                <tr key={ep.path} className="hover:bg-muted/20">
+                  <td className="py-2.5 px-4 font-mono font-semibold text-[#19c7e8]">{ep.method}</td>
+                  <td className="py-2.5 px-4 font-mono text-foreground">{ep.path}</td>
+                  <td className="py-2.5 px-4 text-muted-foreground">{ep.desc}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
-      {/* Evidence Provenance & Security */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <Card className="border-border/70 bg-card/90">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-bold flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-500" />
-              <span>Evidence Provenance Tiers</span>
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Every audited line item explicitly tags how its benchmark price was sourced.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2.5 text-xs">
-            {evidenceTiers.map((item) => (
-              <div key={item.tier} className="p-2.5 rounded-lg border border-border/50 bg-muted/15 space-y-1">
-                <Badge variant="outline" className="font-mono text-[10px]">
-                  {item.tier}
-                </Badge>
-                <p className="text-muted-foreground text-[11px]">{item.desc}</p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/70 bg-card/90">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-bold flex items-center gap-2">
-              <Lock className="w-4 h-4 text-amber-500" />
-              <span>Security &amp; Multi-Model Evaluation Harness</span>
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Role-based access guards and reproducible multi-model evaluation tooling.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 text-xs text-muted-foreground">
-            <ul className="list-disc pl-4 space-y-1.5">
-              <li>
-                <strong className="text-foreground">Admin RBAC &amp; Ownership Enforcement:</strong>{" "}
-                <code>/api/auth/set-role</code> requires admin session; <code>/api/audits</code> enforces owner/admin IDOR checks;{" "}
-                <code>/api/auth/seed</code> is disabled in production by default.
-              </li>
-              <li>
-                <strong className="text-foreground">Zero-Token Domain Skills:</strong> Deterministic router assigns Civil (<code>Sqm↔Sqft</code>),
-                IT Bundles (<code>305m Box</code>, <code>PC+Monitor</code>), Medical, or General rules plus instant{" "}
-                <code>Qty × Rate</code> BOQ math validation.
-              </li>
-              <li>
-                <strong className="text-foreground">Model Evaluation Benchmark:</strong> Run{" "}
-                <code className="text-foreground">python benchmarks/evaluate_models.py</code> (or{" "}
-                <code className="text-foreground">--live</code>) in the backend repo to benchmark Accuracy, Precision, Recall,
-                F1-Score, UNVERIFIED exclusion, and median latency across Deterministic, Groq, and DeepSeek providers.
-              </li>
-            </ul>
-            <div className="p-3 rounded-lg border border-border/60 bg-muted/20 flex items-start gap-2">
-              <Cpu className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-              <div className="text-[11px]">
-                <strong className="text-foreground block">Reproducible CLI Benchmark</strong>
-                <code>cd teamzulfikar-backend &amp;&amp; python benchmarks/evaluate_models.py --live</code>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-[#d1d5db] dark:border-white/10 text-xs text-muted-foreground font-mono">
+        <span className="flex items-center gap-1.5">
+          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+          Public route · No sign-in required for /docs
+        </span>
+        <span className="flex items-center gap-1.5">
+          <FileCheck2 className="w-3.5 h-3.5 text-[#19c7e8]" />
+          <Database className="w-3.5 h-3.5 text-[#19c7e8]" />
+          CivicAudit AI Forensic Documentation
+        </span>
       </div>
-
-      {/* Multi-Model Evaluation & Ablation Table */}
-      <Card className="border-border/70 bg-card/90">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-bold flex items-center gap-2">
-            <Cpu className="w-4 h-4 text-primary" />
-            <span>Multi-Model Evaluation &amp; Ablation Benchmark (10-Case Multi-Domain Suite)</span>
-          </CardTitle>
-          <CardDescription className="text-xs">
-            Measured via <code>benchmarks/evaluate_models.py --live</code> under controlled floor benchmarks across BDT PWD SoR, USD IT Bundles, Heavy Machinery, BOQ Math Mismatches, and NO_BENCHMARK items.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="overflow-x-auto">
-          <table className="w-full text-xs border-collapse min-w-[680px]">
-            <thead>
-              <tr className="border-b border-border/60 text-left font-mono text-[11px] text-muted-foreground">
-                <th className="py-2 pr-4">Model / Configuration</th>
-                <th className="py-2 px-2 text-center">Accuracy</th>
-                <th className="py-2 px-2 text-center">Precision</th>
-                <th className="py-2 px-2 text-center">Recall</th>
-                <th className="py-2 px-2 text-center">F1</th>
-                <th className="py-2 px-2 text-center">UNVERIFIED Acc</th>
-                <th className="py-2 px-2 text-center">BOQ Math</th>
-                <th className="py-2 pl-2 text-right">Median Latency</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/40">
-              {evaluationRows.map((row) => (
-                <tr key={row.model}>
-                  <td className="py-2.5 pr-4 font-medium text-foreground">{row.model}</td>
-                  <td className="py-2.5 px-2 text-center font-mono">{row.acc}</td>
-                  <td className="py-2.5 px-2 text-center font-mono">{row.prec}</td>
-                  <td className="py-2.5 px-2 text-center font-mono">{row.rec}</td>
-                  <td className="py-2.5 px-2 text-center font-mono">{row.f1}</td>
-                  <td className="py-2.5 px-2 text-center font-mono">{row.unv}</td>
-                  <td className="py-2.5 px-2 text-center font-mono">{row.math}</td>
-                  <td className="py-2.5 pl-2 text-right font-mono text-primary">{row.lat}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </CardContent>
-      </Card>
     </main>
   );
 }

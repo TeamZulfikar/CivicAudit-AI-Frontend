@@ -97,7 +97,7 @@ export default function UserDetailPage() {
   const [copiedId, setCopiedId] = useState(false);
   const [isActionBusy, setIsActionBusy] = useState(false);
 
-  const fetchUserDetails = async () => {
+  const fetchUserDetails = React.useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
@@ -112,12 +112,29 @@ export default function UserDetailPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [userId]);
 
   useEffect(() => {
-    if (!sessionPending && isAdmin && userId) {
-      fetchUserDetails();
-    }
+    if (sessionPending || !isAdmin || !userId) return;
+    let active = true;
+    const load = async () => {
+      try {
+        const res = await fetch(`/api/admin/users/${userId}`);
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Failed to load user details");
+        }
+        if (active) setUser(data.user);
+      } catch (err: unknown) {
+        if (active) setError(err instanceof Error ? err.message : "Error retrieving user record");
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
   }, [sessionPending, isAdmin, userId]);
 
   const handleCopyUserId = () => {
