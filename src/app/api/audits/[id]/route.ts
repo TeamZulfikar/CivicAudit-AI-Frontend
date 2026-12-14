@@ -40,6 +40,11 @@ export async function GET(req: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "Audit not found" }, { status: 404 });
     }
 
+    const userRole = (session.user as { role?: string } | undefined)?.role;
+    if (userRole !== "admin" && audit.userId !== session.user.id) {
+      return NextResponse.json({ error: "Forbidden. Access denied." }, { status: 403 });
+    }
+
     return NextResponse.json({ audit });
   } catch (error: unknown) {
     return NextResponse.json(
@@ -62,6 +67,18 @@ export async function DELETE(req: Request, { params }: RouteParams) {
         { error: "Unauthorized. Authentication required to view audit dossier." },
         { status: 401 }
       );
+    }
+
+    const existing = await prisma.auditRun.findUnique({
+      where: { id },
+      select: { userId: true },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Audit not found" }, { status: 404 });
+    }
+    const userRole = (session.user as { role?: string } | undefined)?.role;
+    if (userRole !== "admin" && existing.userId !== session.user.id) {
+      return NextResponse.json({ error: "Forbidden. Only owner or admin may delete." }, { status: 403 });
     }
 
     await prisma.auditRun.delete({

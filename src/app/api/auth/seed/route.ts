@@ -1,19 +1,43 @@
 import { NextResponse } from "next/server";
+import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export async function POST() {
   try {
+    // Block unguarded demo seeding in production unless explicitly enabled
+    if (process.env.NODE_ENV === "production" && process.env.ENABLE_DEMO_SEED !== "true") {
+      return NextResponse.json(
+        { success: false, error: "Demo account seeding is disabled in production." },
+        { status: 403 }
+      );
+    }
+
+    const session = await auth.api.getSession({
+      headers: await headers(),
+    });
+    const callerRole = (session?.user as { role?: string } | undefined)?.role;
+    const existingAdminCount = await prisma.user.count({ where: { role: "admin" } });
+    if (existingAdminCount > 0 && callerRole !== "admin") {
+      return NextResponse.json(
+        { success: false, error: "Forbidden. Admin privileges required once users exist." },
+        { status: 403 }
+      );
+    }
+
+    const adminPassword = process.env.SEED_ADMIN_PASSWORD || "Admin123!@#";
+    const userPassword = process.env.SEED_USER_PASSWORD || "User123!@#";
+
     const demoAccounts = [
       {
         email: "admin@civicaudit.local",
-        password: "Admin123!@#",
+        password: adminPassword,
         name: "Chief Integrity Officer",
         role: "admin",
       },
       {
         email: "user@civicaudit.local",
-        password: "User123!@#",
+        password: userPassword,
         name: "Public Auditor Analyst",
         role: "user",
       },
@@ -35,7 +59,6 @@ export async function POST() {
               name: acc.name,
             },
           });
-          // Update role directly to ensure it matches
           if (created && created.user) {
             await prisma.user.update({
               where: { id: created.user.id },
@@ -43,30 +66,22 @@ export async function POST() {
             });
           }
           results.push({ email: acc.email, status: "created", role: acc.role });
-        } catch (e: unknown) {
-          results.push({ email: acc.email, status: "error", error: e instanceof Error ? e.message : String(e) });
+        } catch {
+          results.push({ email: acc.email, status: "error" });
         }
       } else {
-        // Ensure role and emailVerified are correct
-        await prisma.user.update({
-          where: { id: existingUser.id },
-          data: { role: acc.role, emailVerified: true },
-        });
-        results.push({ email: acc.email, status: "already_exists_updated", role: acc.role });
+        results.push({ email: acc.email, status: "already_exists", role: existingUser.role });
       }
     }
 
     return NextResponse.json({
       success: true,
-      message: "Demo seed accounts initialized successfully",
+      message: "Demo seed initialization checked cleanly",
       accounts: results,
     });
-  } catch (error: unknown) {
+  } catch {
     return NextResponse.json(
-      {
-        success: false,
-        error: error instanceof Error ? error.message : "Failed to seed accounts",
-      },
+      { success: false, error: "Failed to seed accounts" },
       { status: 500 }
     );
   }

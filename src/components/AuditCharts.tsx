@@ -53,6 +53,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
   const distribution = useMemo(() => {
     let critical = 0;
     let warning = 0;
+    let unverified = 0;
     let normal = 0;
 
     let criticalLoss = 0;
@@ -66,6 +67,8 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
       } else if (f.risk_level === "SUSPICIOUS_WARNING") {
         warning++;
         warningLoss += loss;
+      } else if (f.risk_level === "UNVERIFIED") {
+        unverified++;
       } else {
         normal++;
       }
@@ -75,10 +78,12 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
     return {
       critical,
       warning,
+      unverified,
       normal,
       total: findings.length,
       criticalPct: (critical / total) * 100,
       warningPct: (warning / total) * 100,
+      unverifiedPct: (unverified / total) * 100,
       normalPct: (normal / total) * 100,
       criticalLoss,
       warningLoss,
@@ -619,7 +624,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                   Anomaly Severity Breakdown
                 </h4>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   {/* Critical Card */}
                   <div className="p-3.5 rounded-xl border border-destructive/30 bg-destructive/5 space-y-1">
                     <div className="flex items-center justify-between text-xs font-medium text-destructive">
@@ -651,6 +656,23 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                     </p>
                     <div className="text-xs font-mono font-semibold text-amber-500 pt-1">
                       +{cur}{distribution.warningLoss.toLocaleString("en-US", { minimumFractionDigits: 0 })}
+                    </div>
+                  </div>
+
+                  {/* Unverified (NO_BENCHMARK) Card */}
+                  <div className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1">
+                    <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+                      <span className="flex items-center gap-1.5">
+                        <Info className="w-3.5 h-3.5" />
+                        Unverified
+                      </span>
+                      <span className="font-mono text-sm font-bold text-foreground">{distribution.unverified}</span>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      NO_BENCHMARK (excluded from variance)
+                    </p>
+                    <div className="text-xs font-mono font-semibold text-muted-foreground pt-1">
+                      Manual Review
                     </div>
                   </div>
 
@@ -694,6 +716,13 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                       title={`Warning: ${distribution.warning} (${distribution.warningPct.toFixed(0)}%)`}
                     >
                       {distribution.warningPct > 10 && `${distribution.warningPct.toFixed(0)}%`}
+                    </div>
+                    <div
+                      style={{ width: `${distribution.unverifiedPct}%` }}
+                      className="bg-slate-500 hover:opacity-90 transition-all flex items-center justify-center text-[9px] font-mono text-white font-bold"
+                      title={`Unverified: ${distribution.unverified} (${distribution.unverifiedPct.toFixed(0)}%)`}
+                    >
+                      {distribution.unverifiedPct > 10 && `${distribution.unverifiedPct.toFixed(0)}%`}
                     </div>
                     <div
                       style={{ width: `${distribution.normalPct}%` }}

@@ -17,7 +17,9 @@ export async function GET() {
       );
     }
 
+    const userRole = (session.user as { role?: string } | undefined)?.role;
     const audits = await prisma.auditRun.findMany({
+      where: userRole === "admin" ? undefined : { userId: session.user.id },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
@@ -86,6 +88,17 @@ export async function POST(req: Request) {
     } = body;
 
     if (id) {
+      const existing = await prisma.auditRun.findUnique({
+        where: { id },
+        select: { userId: true },
+      });
+      if (!existing) {
+        return NextResponse.json({ error: "Audit record not found" }, { status: 404 });
+      }
+      const userRole = (session.user as { role?: string } | undefined)?.role;
+      if (userRole !== "admin" && existing.userId !== session.user.id) {
+        return NextResponse.json({ error: "Forbidden. Access denied." }, { status: 403 });
+      }
       // Update existing audit run
       const updated = await prisma.auditRun.update({
         where: { id },

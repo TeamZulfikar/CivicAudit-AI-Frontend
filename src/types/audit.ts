@@ -19,6 +19,8 @@ export interface AnomalyFinding {
   risk_level: "NORMAL" | "SUSPICIOUS_WARNING" | "CRITICAL_RED_FLAG" | "UNVERIFIED";
   audit_notes: string;
   evidence_source: string;
+  evidence_url?: string;
+  evidence_tier?: string;
   unit?: string;
   currency?: string;
   debate_transcript: AgentDebateTurn[];

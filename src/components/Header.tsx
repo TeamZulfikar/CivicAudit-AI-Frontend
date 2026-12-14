@@ -134,6 +134,12 @@ export const Header: React.FC<HeaderProps> = ({
             >
               Statutory Standards
             </Link>
+            <Link
+              href="/docs"
+              className="text-muted-foreground transition-colors hover:text-[#19c7e8]"
+            >
+              Docs / API
+            </Link>
             {/* Accessible to both user and admin roles */}
             {session && (
               <button
