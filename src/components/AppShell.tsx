@@ -92,7 +92,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     CivicAudit AI
                   </span>
                   <span className="text-[9px] font-mono text-[#19c7e8] bg-[#19c7e8]/10 px-1.5 py-0.5 rounded border border-[#19c7e8]/20">
-                    v2.5
+                    v4.0
                   </span>
                 </Link>
                 <span aria-hidden="true" className="hidden sm:inline text-muted-foreground/40">

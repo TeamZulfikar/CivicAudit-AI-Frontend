@@ -310,10 +310,14 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                 </div>
 
                 <Badge
-                  variant={lossPercentage > 20 ? "destructive" : "outline"}
+                  variant={risk_score >= 70 || lossPercentage > 15 ? "destructive" : risk_score >= 40 || lossPercentage > 10 ? "secondary" : "outline"}
                   className="font-mono text-[10px]"
                 >
-                  {lossPercentage > 20 ? "Fiscal Violation Detected" : "Within Acceptable Range"}
+                  {risk_score >= 70 || lossPercentage > 15
+                    ? "Fiscal Violation Detected"
+                    : risk_score >= 40 || lossPercentage > 10
+                    ? "Elevated Fiscal Concern"
+                    : "Within Acceptable Range"}
                 </Badge>
               </div>
             </div>
