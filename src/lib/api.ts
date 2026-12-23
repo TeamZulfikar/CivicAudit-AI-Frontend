@@ -56,24 +56,26 @@ export async function streamAudit(
       const trimmed = line.trim();
       if (!trimmed || trimmed.startsWith(":")) continue;
       if (trimmed.startsWith("data: ")) {
+        let ev: StreamEvent;
         try {
           const jsonStr = trimmed.slice(6);
-          const ev: StreamEvent = JSON.parse(jsonStr);
-          onEvent(ev);
-
-          if (ev.type === "complete" && ev.dossier && ev.logs && ev.markdown) {
-            finalResult = {
-              dossier: ev.dossier,
-              logs: ev.logs,
-              markdown: ev.markdown,
-            };
-          } else if (ev.type === "error") {
-            throw new Error(ev.error || "Investigation failed on server");
-          }
+          ev = JSON.parse(jsonStr);
         } catch (e) {
           if (e instanceof Error && e.message !== "Unexpected end of JSON input") {
             console.warn("Parse error in stream line:", e);
           }
+          continue;
+        }
+
+        onEvent(ev);
+        if (ev.type === "complete" && ev.dossier && ev.logs && ev.markdown) {
+          finalResult = {
+            dossier: ev.dossier,
+            logs: ev.logs,
+            markdown: ev.markdown,
+          };
+        } else if (ev.type === "error") {
+          throw new Error(ev.error || "Investigation failed on server");
         }
       }
     }
