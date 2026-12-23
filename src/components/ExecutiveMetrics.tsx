@@ -75,7 +75,11 @@ export const ExecutiveMetrics: React.FC<ExecutiveMetricsProps> = ({ dossier }) =
             <div className="text-xl font-bold text-emerald-400 font-mono">
               {dossier.currency === "BDT" ? "৳" : "$"}{dossier.fair_market_estimated_budget.toLocaleString("en-US", { minimumFractionDigits: 2 })}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1">Reconciled statutory fair rate</p>
+            <p className="text-[11px] text-muted-foreground mt-1">
+              {dossier.findings.some((f) => f.risk_level === "UNVERIFIED")
+                ? "Verified items only (UNVERIFIED excluded)"
+                : "Reconciled statutory fair rate"}
+            </p>
           </CardContent>
         </Card>
 

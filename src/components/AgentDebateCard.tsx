@@ -62,10 +62,10 @@ export const AgentDebateCard: React.FC<AgentDebateCardProps> = ({
         </div>
         <div className="flex items-center gap-3 text-[11px] font-mono">
           <span className="text-muted-foreground">
-            Quoted: <strong className="text-foreground">{cur}{quotedPrice.toLocaleString()}</strong>
+            Quoted: <strong className="text-foreground">{cur}{quotedPrice.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
           </span>
           <span className="text-emerald-400">
-            Consensus: <strong>{cur}{consensusPrice.toLocaleString()}</strong>
+            Consensus: <strong>{cur}{consensusPrice.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
           </span>
         </div>
       </CardHeader>

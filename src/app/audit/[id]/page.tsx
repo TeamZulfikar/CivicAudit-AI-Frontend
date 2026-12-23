@@ -90,9 +90,12 @@ export default function AuditDetailPage() {
         const data = await res.json();
 
         if (!res.ok) {
-          if (res.status === 403) {
+          if (res.status === 401) {
             router.push("/login?callbackUrl=/audit/" + auditId);
             return;
+          }
+          if (res.status === 403) {
+            throw new Error(data.error || "Access denied: you do not have permission to view this audit dossier.");
           }
           throw new Error(data.error || "Failed to load audit record.");
         }

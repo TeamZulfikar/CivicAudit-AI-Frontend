@@ -38,13 +38,21 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
     findings = [],
   } = dossier;
 
-  // Safe percentage calculations
+  // Safe percentage calculations (isolate UNVERIFIED spend so un-audited items are never labeled legitimate)
+  const unverifiedSpend = findings
+    .filter((f) => f.risk_level === "UNVERIFIED")
+    .reduce((sum, f) => sum + Math.max(0, f.quoted_total_price || 0), 0);
+
   const lossPercentage = total_quoted_budget > 0
     ? Math.min(100, Math.max(0, (potential_taxpayer_loss / total_quoted_budget) * 100))
     : 0;
 
-  const fairPercentage = Math.max(0, 100 - lossPercentage);
-  const legitimateSpend = Math.max(0, total_quoted_budget - potential_taxpayer_loss);
+  const unverifiedPercentage = total_quoted_budget > 0
+    ? Math.min(100 - lossPercentage, Math.max(0, (unverifiedSpend / total_quoted_budget) * 100))
+    : 0;
+
+  const fairPercentage = Math.max(0, 100 - lossPercentage - unverifiedPercentage);
+  const legitimateSpend = Math.max(0, total_quoted_budget - potential_taxpayer_loss - unverifiedSpend);
   const benchmarkRatioPct = total_quoted_budget > 0
     ? (fair_market_estimated_budget / total_quoted_budget) * 100
     : 0;
@@ -258,6 +266,15 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                 >
                   {fairPercentage > 15 && `Legitimate: ${fairPercentage.toFixed(0)}%`}
                 </div>
+                {unverifiedPercentage > 0 && (
+                  <div
+                    style={{ width: `${unverifiedPercentage}%` }}
+                    className="bg-slate-500 hover:bg-slate-400 transition-all flex items-center justify-center text-[10px] font-mono text-white font-bold tracking-wider px-2 truncate"
+                    title={`Unverified (Excluded): ${cur}${unverifiedSpend.toLocaleString()} (${unverifiedPercentage.toFixed(1)}%)`}
+                  >
+                    {unverifiedPercentage > 15 && `Unverified: ${unverifiedPercentage.toFixed(0)}%`}
+                  </div>
+                )}
                 <div
                   style={{ width: `${lossPercentage}%` }}
                   className="bg-destructive hover:opacity-90 transition-all flex items-center justify-center text-[10px] font-mono text-white font-bold tracking-wider px-2 truncate"
@@ -269,13 +286,21 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
 
               {/* Legend & Details */}
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4 flex-wrap">
                   <div className="flex items-center gap-1.5">
                     <span className="w-3 h-3 rounded-sm bg-emerald-500" />
                     <span className="text-muted-foreground text-[11px]">
                       Legitimate Quoted Allocation ({cur}{legitimateSpend.toLocaleString()})
                     </span>
                   </div>
+                  {unverifiedSpend > 0 && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-3 h-3 rounded-sm bg-slate-500" />
+                      <span className="text-muted-foreground text-[11px]">
+                        Unverified / Excluded ({cur}{unverifiedSpend.toLocaleString()})
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-center gap-1.5">
                     <span className="w-3 h-3 rounded-sm bg-destructive" />
                     <span className="text-muted-foreground text-[11px]">

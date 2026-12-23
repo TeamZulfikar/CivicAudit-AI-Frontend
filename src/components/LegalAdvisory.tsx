@@ -21,14 +21,16 @@ export const LegalAdvisory: React.FC<LegalAdvisoryProps> = ({ dossier, markdown 
   };
 
   const handleDownload = () => {
+    const safeId = (dossier.tender_id || "report").replace(/[^A-Za-z0-9_-]/g, "_");
     const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.setAttribute("download", `Audit_Dossier_${dossier.tender_id}.md`);
+    link.setAttribute("download", `Audit_Dossier_${safeId}.md`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   return (

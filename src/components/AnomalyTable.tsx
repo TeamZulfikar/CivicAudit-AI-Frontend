@@ -24,10 +24,10 @@ interface AnomalyTableProps {
 export const AnomalyTable: React.FC<AnomalyTableProps> = ({ findings }) => {
   const [filter, setFilter] = useState<"ALL" | "CRITICAL" | "WARNING" | "UNVERIFIED" | "NORMAL">("ALL");
   const [search, setSearch] = useState<string>("");
-  const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
+  const [expandedRowKey, setExpandedRowKey] = useState<string | null>(null);
 
-  const toggleExpand = (id: string) => {
-    setExpandedItemId((prev) => (prev === id ? null : id));
+  const toggleExpand = (rowKey: string) => {
+    setExpandedRowKey((prev) => (prev === rowKey ? null : rowKey));
   };
 
   const filtered = findings.filter((f) => {
@@ -141,15 +141,16 @@ export const AnomalyTable: React.FC<AnomalyTableProps> = ({ findings }) => {
                   </TableCell>
                 </TableRow>
               ) : (
-                filtered.map((item) => {
-                  const isExpanded = expandedItemId === item.item_id;
+                filtered.map((item, idx) => {
+                  const rowKey = `${item.item_id}-${idx}`;
+                  const isExpanded = expandedRowKey === rowKey;
                   return (
-                    <React.Fragment key={item.item_id}>
+                    <React.Fragment key={rowKey}>
                       <TableRow
                         className={`hover:bg-muted/30 transition cursor-pointer ${
                           isExpanded ? "bg-muted/20" : ""
                         }`}
-                        onClick={() => toggleExpand(item.item_id)}
+                        onClick={() => toggleExpand(rowKey)}
                       >
                         <TableCell className="py-3 px-3.5 font-mono text-muted-foreground font-semibold">
                           {item.item_id}
@@ -179,9 +180,9 @@ export const AnomalyTable: React.FC<AnomalyTableProps> = ({ findings }) => {
                           ) : (
                             <span
                               className={
-                                item.gouging_percentage > 50
+                                item.risk_level === "CRITICAL_RED_FLAG"
                                   ? "text-destructive"
-                                  : item.gouging_percentage > 25
+                                  : item.risk_level === "SUSPICIOUS_WARNING"
                                   ? "text-amber-400"
                                   : "text-emerald-400"
                               }
@@ -234,6 +235,12 @@ export const AnomalyTable: React.FC<AnomalyTableProps> = ({ findings }) => {
                                 </a>
                               )}
                             </div>
+                            {item.audit_notes && (
+                              <div className="rounded-lg border border-border/50 bg-muted/20 px-3 py-2 text-[11px] text-foreground/90 leading-relaxed">
+                                <span className="font-semibold text-muted-foreground uppercase tracking-wider mr-1.5">Audit Note:</span>
+                                {item.audit_notes}
+                              </div>
+                            )}
                             <AgentDebateCard
                               transcript={item.debate_transcript}
                               itemName={item.item_name}
