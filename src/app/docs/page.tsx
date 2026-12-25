@@ -66,10 +66,10 @@ const PIPELINE_STAGES = [
   {
     step: "05",
     slug: "market fallback",
-    title: "Wholesale Index & Web Market Fallback",
-    module: "MarketVerifierTool.query_benchmark · _is_price_sane",
+    title: "Hybrid Web Market Discovery & Deep Page Extraction",
+    module: "MarketVerifierTool.query_benchmark · _search_obscura · _enrich_snippets_http",
     detail:
-      "When no statutory SoR entry fits (such as IT hardware or non-PWD goods), consults local wholesale benchmarks and live search (local Obscura CDP browser if running on port 9222, falling back to Serper, DuckDuckGo, or Tavily) with FX normalization and extreme outlier filtering.",
+      "When no high-confidence statutory SoR match fits, uses Serper URL discovery (localized gl=bd for BDT) to feed Obscura Deep Browser and parallel HTTP JSON-LD extraction on top retail product pages, filtering used/EMI/kit noise and cross-checking high-stakes single-source anomalies.",
   },
   {
     step: "06",
@@ -123,15 +123,15 @@ const GUARDRAILS = [
     ],
   },
   {
-    title: "Consensus Clamp & Sanity Filter",
-    badge: "FLOOR * [0.90, 1.50]",
+    title: "Multi-Source Corroboration, Spread & Criminal Gate",
+    badge: ">= 2 SOURCES · SPREAD CHECK",
     icon: ShieldCheck,
     summary:
-      "Bounds LLM price estimates so hallucinated lot sums cannot erase fraud or invent false overcharges.",
+      "Bounds LLM price estimates, flags cross-site disagreement (> 2.2x), and calibrates Section 409/420 legal notices.",
     points: [
-      "MultiAgentPriceCouncil._parse_auditor_decision clamps any model-generated consensus_price to [Floor * 0.90, Floor * 1.50] relative to the verified market/statutory floor.",
-      "MarketVerifierTool._is_price_sane rejects extreme outlier quotes extracted from ambiguous web snippets before they reach council deliberation.",
-      "Temperature is pinned to 0.0 for inference to reduce run-to-run variance on borderline unit rates.",
+      "MultiAgentPriceCouncil._parse_auditor_decision clamps any model consensus_price to [Floor * 0.90, Floor * 1.50] at temperature=0.0, while _is_price_sane enforces tier-aware lower/upper bounds.",
+      "Single-source web anomalies (>30% overcharge) automatically trigger one alternate verification probe; independent listing disagreement > 2.2x lowers confidence and adds an explicit Market Spread Warning.",
+      "Section 409/420 notices require CRITICAL_RED_FLAG (>100%), material exposure, and either authoritative PWD_SOR_2022 or >=2 agreeing non-high-spread live web sources (never internal fallback catalogs).",
     ],
   },
   {
@@ -153,7 +153,7 @@ const TOKEN_OPTIMISATIONS = [
     name: "Deterministic Domain Routing",
     tag: "0 LLM TOKENS",
     description:
-      "domain_skills.classify_domain and normalize_unit route each line item into civil_works, it_electronics, medical_machinery, or general_goods in pure Python using regex/keyword rules. Instead of sending one huge generic prompt with every procurement domain rule, only the matching compact skill brief is injected.",
+      "domain_skills.classify_domain and normalize_unit route each line item into civil_works, it_electronics, hvac_electrical, furniture_office, medical_machinery, or general_goods in pure Python using regex/keyword rules. Instead of sending one huge generic prompt with every rule, only the matching compact skill brief is injected.",
   },
   {
     name: "Micro-Batching (>50 Items)",
@@ -173,12 +173,12 @@ const LIMITATIONS = [
   {
     title: "No OCR on Image-Only Scanned PDFs",
     detail:
-      "boq_parser detects image-only PDF pages and reports image_only_pages / ocr_attempted metadata, but Tesseract is not installed in requirements.txt. Scanned PDFs without an embedded text layer cannot be parsed reliably yet.",
+      "file_extractor detects image-only PDFs lacking an embedded text layer and fails cleanly with SCANNED_PDF_REQUIRES_OCR (HTTP 422 on /api/upload_tender) because Tesseract/Vision OCR is not bundled in requirements.txt. Run external OCR before uploading image scans.",
   },
   {
-    title: "No Dedicated Abnormally-Low-Bid Tier",
+    title: "Abnormally Low Bids Remain NORMAL Status",
     detail:
-      "Items quoted well below market benchmarks (e.g., potential predatory underbidding or decimal typos) currently fall under Quoted <= Consensus * 1.30 and are labeled NORMAL with zero false criticals; a separate ABNORMALLY_LOW_BID flag is not implemented.",
+      "Items quoted <= -50% below benchmark remain NORMAL risk tier (zero false criticals) rather than triggering a separate risk enum, while appending an explicit low-bid notice to audit_notes and remedial actions for spec/front-loading review.",
   },
   {
     title: "Statutory SoR Baseline Is 2022 PWD Rates",
