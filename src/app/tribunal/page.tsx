@@ -41,6 +41,7 @@ export default function TribunalPage() {
   const [liveLogs, setLiveLogs] = useState<string[]>([]);
   const [auditResult, setAuditResult] = useState<AuditResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [activeCurrency, setActiveCurrency] = useState<CurrencyMode>("USD");
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const isMountedRef = useRef(true);
@@ -103,6 +104,7 @@ export default function TribunalPage() {
     }
     setIsLoading(true);
     setError(null);
+    setActiveCurrency(currency);
     setLiveLogs([]);
     setLiveProgress({
       percentage: 5,
@@ -157,7 +159,7 @@ export default function TribunalPage() {
           riskRating: res.dossier.risk_tier,
           findingsCount: res.dossier.findings.length,
           anomaliesCount: res.dossier.findings.filter(
-            (i) => i.risk_level !== "NORMAL",
+            (i) => i.risk_level === "CRITICAL_RED_FLAG" || i.risk_level === "SUSPICIOUS_WARNING",
           ).length,
           dossier: res.dossier,
           markdown: res.markdown,
@@ -206,6 +208,7 @@ export default function TribunalPage() {
     }
     setIsLoading(true);
     setError(null);
+    setActiveCurrency(currency);
     setLiveLogs([]);
     setLiveProgress({
       percentage: 5,
@@ -267,7 +270,7 @@ export default function TribunalPage() {
           riskRating: res.dossier.risk_tier,
           findingsCount: res.dossier.findings.length,
           anomaliesCount: res.dossier.findings.filter(
-            (i) => i.risk_level !== "NORMAL",
+            (i) => i.risk_level === "CRITICAL_RED_FLAG" || i.risk_level === "SUSPICIOUS_WARNING",
           ).length,
           dossier: res.dossier,
           markdown: res.markdown,
@@ -314,8 +317,17 @@ export default function TribunalPage() {
       router.push("/login?callbackUrl=/tribunal");
       return;
     }
+    if (file.size === 0) {
+      setError("Selected file is empty (0 bytes). Please upload a valid tender document.");
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      setError("Uploaded file exceeds the maximum 25MB limit.");
+      return;
+    }
     setIsLoading(true);
     setError(null);
+    setActiveCurrency(currency);
     setLiveLogs([]);
     setLiveProgress({
       percentage: 5,
@@ -386,7 +398,7 @@ export default function TribunalPage() {
           riskRating: res.dossier.risk_tier,
           findingsCount: res.dossier.findings.length,
           anomaliesCount: res.dossier.findings.filter(
-            (i) => i.risk_level !== "NORMAL",
+            (i) => i.risk_level === "CRITICAL_RED_FLAG" || i.risk_level === "SUSPICIOUS_WARNING",
           ).length,
           dossier: res.dossier,
           markdown: res.markdown,
@@ -431,16 +443,18 @@ export default function TribunalPage() {
 
   const handleDownloadMarkdown = () => {
     if (!auditResult?.markdown) return;
+    const safeId = (auditResult.dossier.tender_id || "Report").replace(/[^A-Za-z0-9_-]/g, "_");
     const blob = new Blob([auditResult.markdown], {
       type: "text/markdown;charset=utf-8;",
     });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `CivicAudit_${auditResult.dossier.tender_id || "Report"}.md`;
+    a.download = `CivicAudit_${safeId}.md`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   if (!sessionPending && !isAuthenticated) {
@@ -552,6 +566,7 @@ export default function TribunalPage() {
           progress={liveProgress}
           liveLogs={liveLogs}
           onCancel={handleCancelAudit}
+          currency={activeCurrency}
         />
       )}
 

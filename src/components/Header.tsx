@@ -187,7 +187,7 @@ export const Header: React.FC<HeaderProps> = ({
                     : "bg-amber-500 animate-pulse"
               }`}
             />
-            <span>{backendOnline ? "Tribunal Live" : "Connecting"}</span>
+            <span>{backendOnline === true ? "Tribunal Live" : backendOnline === false ? "Offline" : "Connecting"}</span>
           </div>
 
           {/* Single Theme Toggle Button */}

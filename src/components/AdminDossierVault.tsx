@@ -37,6 +37,7 @@ export interface AuditHistoryItem {
   totalQuoted?: number | null;
   fairMarket?: number | null;
   excessAmount?: number | null;
+  currency?: string | null;
   riskRating?: string | null;
   findingsCount?: number | null;
   anomaliesCount?: number | null;
@@ -51,8 +52,9 @@ export const AdminDossierVault: React.FC = () => {
   const isOpen = sidebar?.isOpen ?? false;
   const setIsOpen = sidebar?.setIsOpen ?? (() => {});
 
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending: sessionPending } = authClient.useSession();
   const isAdmin = (session?.user as { role?: string } | undefined)?.role === "admin";
+  const sessionUserId = session?.user?.id ?? null;
 
   const [audits, setAudits] = useState<AuditHistoryItem[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -63,6 +65,10 @@ export const AdminDossierVault: React.FC = () => {
   const activeAuditId = pathname?.startsWith("/audit/") ? pathname.split("/")[2] : undefined;
 
   const fetchAudits = React.useCallback(async () => {
+    if (!sessionUserId) {
+      setAudits([]);
+      return;
+    }
     setIsLoading(true);
     try {
       const res = await fetch("/api/audits", { cache: "no-store" });
@@ -75,9 +81,12 @@ export const AdminDossierVault: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [sessionUserId]);
 
   useEffect(() => {
+    if (sessionPending || !sessionUserId) {
+      return;
+    }
     let active = true;
     const loadInitial = async () => {
       try {
@@ -103,7 +112,7 @@ export const AdminDossierVault: React.FC = () => {
       active = false;
       window.removeEventListener("audit-created", handleAuditCreated);
     };
-  }, [fetchAudits]);
+  }, [fetchAudits, sessionPending, sessionUserId]);
 
   // Keyboard shortcut listener (Cmd/Ctrl + K or Escape)
   useEffect(() => {
@@ -120,7 +129,9 @@ export const AdminDossierVault: React.FC = () => {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, setIsOpen]);
 
-  const filteredAudits = audits.filter((a) => {
+  const visibleAudits = sessionUserId ? audits : [];
+
+  const filteredAudits = visibleAudits.filter((a) => {
     if (statusFilter === "CRITICAL" && (!a.riskRating || !a.riskRating.includes("CRITICAL"))) {
       return false;
     }
@@ -138,9 +149,10 @@ export const AdminDossierVault: React.FC = () => {
     );
   });
 
-  const formatCurrency = (val?: number | null) => {
-    if (val === null || val === undefined) return "$0";
-    return "$" + Number(val).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  const formatCurrency = (val?: number | null, currency?: string | null) => {
+    const sym = (currency || "USD").toUpperCase() === "BDT" ? "৳" : "$";
+    if (val === null || val === undefined) return `${sym}0`;
+    return sym + Number(val).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
   };
 
   const formatDate = (dateStr: string) => {
@@ -174,7 +186,7 @@ export const AdminDossierVault: React.FC = () => {
         <span className="size-2 rounded-full bg-[#19c7e8] animate-pulse" />
         <span className="font-semibold tracking-tight">Dossier Vault</span>
         <span className="text-[10px] text-white/50 bg-white/10 px-1.5 py-0.5 rounded font-mono">
-          {audits.length}
+          {visibleAudits.length}
         </span>
         <span className="hidden sm:inline-block text-[10px] text-white/40 border border-white/15 px-1 rounded">
           ⌘K
@@ -206,7 +218,7 @@ export const AdminDossierVault: React.FC = () => {
                     Forensic Dossier Vault
                   </span>
                   <Badge variant="outline" className="text-[9px] font-mono text-[#19c7e8] border-[#19c7e8]/30">
-                    {audits.length} Records
+                    {visibleAudits.length} Records
                   </Badge>
                 </div>
               </div>
@@ -304,7 +316,7 @@ export const AdminDossierVault: React.FC = () => {
 
             {/* Audit Dossier List */}
             <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
-              {isLoading && audits.length === 0 ? (
+              {isLoading && visibleAudits.length === 0 ? (
                 <div className="py-16 text-center space-y-2 text-white/50 text-xs">
                   <RefreshCw className="w-5 h-5 animate-spin mx-auto text-[#19c7e8]" />
                   <p>Synchronizing with PostgreSQL ledger...</p>
@@ -367,10 +379,10 @@ export const AdminDossierVault: React.FC = () => {
                       {/* Metrics Footer Strip */}
                       <div className="flex items-center justify-between pt-2 border-t border-white/10 text-[11px] font-mono">
                         <div className="flex items-center gap-2">
-                          <span className="text-white/40">Quoted: {formatCurrency(item.totalQuoted)}</span>
+                          <span className="text-white/40">Quoted: {formatCurrency(item.totalQuoted, item.currency)}</span>
                           {item.excessAmount && item.excessAmount > 0 ? (
                             <span className="text-rose-400 font-semibold">
-                              +{formatCurrency(item.excessAmount)} Loss
+                              +{formatCurrency(item.excessAmount, item.currency)} Loss
                             </span>
                           ) : null}
                         </div>

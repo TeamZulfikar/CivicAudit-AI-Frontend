@@ -52,6 +52,7 @@ export const TenderIngestion: React.FC<TenderIngestionProps> = ({
   const [tenderId, setTenderId] = useState<string>("TND-2025-089");
   const [rawText, setRawText] = useState<string>("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [showMetadata, setShowMetadata] = useState<boolean>(false);
 
   const isAdmin = isAuthenticated && userRole === "admin";
@@ -66,7 +67,19 @@ Item 3: Precast Interlocking Concrete Paving Blocks - Qty: 15,000 pcs - Quoted: 
 Item 4: Grade 60 Deformed MS Steel Rebar - Qty: 25,000 kg - Quoted: $1.45 per kg
 Item 5: 150W Commercial Outdoor LED Street Luminaires - Qty: 120 units - Quoted: $245.00 each`;
 
+  const MAX_FILE_BYTES = 25 * 1024 * 1024;
   const applySelectedFileMetadata = (file: File) => {
+    if (file.size === 0) {
+      setSelectedFile(null);
+      setFileError("Selected file is empty (0 bytes). Please select a valid tender document.");
+      return;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      setSelectedFile(null);
+      setFileError("File exceeds the maximum 25MB upload limit.");
+      return;
+    }
+    setFileError(null);
     setSelectedFile(file);
     const baseName = file.name.replace(/\.[^/.]+$/, "").trim();
     const cleanId = baseName
@@ -370,6 +383,12 @@ Item 5: 150W Commercial Outdoor LED Street Luminaires - Qty: 120 units - Quoted:
                 )}
               </label>
             </div>
+            {fileError && (
+              <div className="p-2.5 rounded-lg border border-destructive/40 bg-destructive/10 text-destructive text-xs flex items-center gap-2">
+                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                <span>{fileError}</span>
+              </div>
+            )}
 
             {/* Optional Metadata Toggle */}
             <div className="pt-1">

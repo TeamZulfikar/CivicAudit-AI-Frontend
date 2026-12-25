@@ -58,6 +58,7 @@ interface UserAuditItem {
   totalQuoted: number | null;
   fairMarket: number | null;
   excessAmount: number | null;
+  currency?: string | null;
   riskRating: string | null;
   findingsCount: number | null;
   anomaliesCount: number | null;
@@ -138,9 +139,13 @@ export default function UserDetailPage() {
   }, [sessionPending, isAdmin, userId]);
 
   const handleCopyUserId = () => {
-    navigator.clipboard.writeText(userId);
-    setCopiedId(true);
-    setTimeout(() => setCopiedId(false), 2000);
+    navigator.clipboard
+      ?.writeText(userId)
+      .then(() => {
+        setCopiedId(true);
+        setTimeout(() => setCopiedId(false), 2000);
+      })
+      .catch(() => {});
   };
 
   const handleRoleToggle = async () => {
@@ -249,9 +254,10 @@ export default function UserDetailPage() {
     }
   };
 
-  const formatCurrency = (val?: number | null) => {
-    if (val === null || val === undefined) return "$0";
-    return "$" + Number(val).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  const formatCurrency = (val?: number | null, currency?: string | null) => {
+    const sym = (currency || "USD").toUpperCase() === "BDT" ? "৳" : "$";
+    if (val === null || val === undefined) return `${sym}0`;
+    return sym + Number(val).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
   };
 
   if (sessionPending) {
@@ -403,7 +409,7 @@ export default function UserDetailPage() {
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div className="flex items-center gap-4">
                 <div className="w-14 h-14 rounded-full bg-[#19c7e8]/10 border border-[#19c7e8]/30 flex items-center justify-center text-[#19c7e8] font-bold font-mono text-xl shrink-0">
-                  {user.name.charAt(0).toUpperCase()}
+                  {(user.name || "?").charAt(0).toUpperCase()}
                 </div>
 
                 <div className="space-y-1">
@@ -548,10 +554,10 @@ export default function UserDetailPage() {
                             </span>
                           </td>
                           <td className="py-2.5 px-3.5 text-right text-foreground font-semibold">
-                            {formatCurrency(audit.totalQuoted)}
+                            {formatCurrency(audit.totalQuoted, audit.currency)}
                           </td>
                           <td className="py-2.5 px-3.5 text-right text-rose-500 font-semibold">
-                            +{formatCurrency(audit.excessAmount)}
+                            +{formatCurrency(audit.excessAmount, audit.currency)}
                           </td>
                           <td className="py-2.5 px-3.5 text-center">
                             {audit.riskRating && (

@@ -41,7 +41,29 @@ export async function GET() {
       },
     });
 
-    return NextResponse.json({ audits });
+    const currencyMap = new Map<string, string>();
+    try {
+      const rows =
+        userRole === "admin"
+          ? await prisma.$queryRaw<Array<{ id: string; currency: string | null }>>`
+              SELECT id, dossier->>'currency' AS currency FROM "audit_run" WHERE dossier IS NOT NULL
+            `
+          : await prisma.$queryRaw<Array<{ id: string; currency: string | null }>>`
+              SELECT id, dossier->>'currency' AS currency FROM "audit_run" WHERE "userId" = ${session.user.id} AND dossier IS NOT NULL
+            `;
+      for (const row of rows) {
+        if (row.currency) currencyMap.set(row.id, row.currency.toUpperCase());
+      }
+    } catch {
+      // Safe fallback to USD if raw JSON extraction is unavailable
+    }
+
+    return NextResponse.json({
+      audits: audits.map((a) => ({
+        ...a,
+        currency: currencyMap.get(a.id) || "USD",
+      })),
+    });
   } catch (error: unknown) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Failed to fetch audits" },
@@ -136,7 +158,7 @@ export async function POST(req: Request) {
         riskRating: riskRating || "PENDING",
         findingsCount: findingsCount || 0,
         anomaliesCount: anomaliesCount || 0,
-        dossier: dossier || null,
+        dossier: dossier ?? undefined,
         markdown: markdown || null,
         logs: logs || [],
         error: error || null,

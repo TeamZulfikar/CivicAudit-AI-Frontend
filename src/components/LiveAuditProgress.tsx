@@ -24,13 +24,16 @@ interface LiveAuditProgressProps {
   progress: AuditProgressData | null;
   liveLogs: string[];
   onCancel?: () => void;
+  currency?: "USD" | "BDT";
 }
 
 export const LiveAuditProgress: React.FC<LiveAuditProgressProps> = ({
   progress,
   liveLogs,
   onCancel,
+  currency = "USD",
 }) => {
+  const cur = currency === "BDT" ? "৳" : "$";
   const terminalEndRef = useRef<HTMLDivElement>(null);
 
   // Auto-scroll the terminal to the latest line
@@ -188,12 +191,12 @@ export const LiveAuditProgress: React.FC<LiveAuditProgressProps> = ({
                 <div className="flex items-center gap-3 text-xs font-mono">
                   {progress.quoted_price !== undefined && (
                     <span className="text-muted-foreground">
-                      Quoted: <strong className="text-foreground">${progress.quoted_price.toLocaleString(undefined, { minimumFractionDigits: 2 })}</strong>
+                      Quoted: <strong className="text-foreground">{cur}{progress.quoted_price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
                     </span>
                   )}
                   {progress.consensus_price !== undefined && (
                     <span className="text-primary font-bold">
-                      Consensus: ${progress.consensus_price.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                      Consensus: {cur}{progress.consensus_price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   )}
                 </div>

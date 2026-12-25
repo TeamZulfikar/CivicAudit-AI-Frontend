@@ -15,9 +15,13 @@ export const LegalAdvisory: React.FC<LegalAdvisoryProps> = ({ dossier, markdown 
   const [copied, setCopied] = useState<boolean>(false);
 
   const handleCopyMarkdown = () => {
-    navigator.clipboard.writeText(markdown);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    navigator.clipboard
+      ?.writeText(markdown)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      })
+      .catch(() => {});
   };
 
   const handleDownload = () => {

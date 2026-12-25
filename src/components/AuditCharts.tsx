@@ -205,7 +205,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                   <DollarSign className="w-4 h-4 text-muted-foreground" />
                 </div>
                 <div className="text-xl sm:text-2xl font-bold font-mono text-foreground">
-                  {cur}{total_quoted_budget.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  {cur}{total_quoted_budget.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
                 <div className="text-[11px] text-muted-foreground flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-primary" />
@@ -219,7 +219,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                   <Scale className="w-4 h-4" />
                 </div>
                 <div className="text-xl sm:text-2xl font-bold font-mono text-emerald-500">
-                  {cur}{fair_market_estimated_budget.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  {cur}{fair_market_estimated_budget.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
                 <div className="text-[11px] text-muted-foreground flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-emerald-500" />
@@ -233,7 +233,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                   <ShieldAlert className="w-4 h-4" />
                 </div>
                 <div className="text-xl sm:text-2xl font-bold font-mono text-destructive">
-                  {cur}{potential_taxpayer_loss.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  {cur}{potential_taxpayer_loss.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
                 <div className="text-[11px] text-destructive/80 flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-destructive" />
@@ -334,7 +334,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                   <div className="flex justify-between text-xs">
                     <span className="font-medium text-foreground">Vendor Quoted Invoice</span>
                     <span className="font-mono text-foreground font-semibold">
-                      {cur}{total_quoted_budget.toLocaleString("en-US", { minimumFractionDigits: 2 })} (100%)
+                      {cur}{total_quoted_budget.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (100%)
                     </span>
                   </div>
                   <div className="h-3 w-full bg-muted/40 rounded-full overflow-hidden">
@@ -347,7 +347,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                   <div className="flex justify-between text-xs">
                     <span className="font-medium text-emerald-500">Legitimate Quoted Value (Excl. Overcharge)</span>
                     <span className="font-mono text-emerald-500 font-semibold">
-                      {cur}{legitimateSpend.toLocaleString("en-US", { minimumFractionDigits: 2 })} ({fairPercentage.toFixed(1)}%)
+                      {cur}{legitimateSpend.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ({fairPercentage.toFixed(1)}%)
                     </span>
                   </div>
                   <div className="h-3 w-full bg-muted/40 rounded-full overflow-hidden">
@@ -363,7 +363,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                   <div className="flex justify-between text-xs">
                     <span className="font-medium text-sky-500">Statutory Benchmark Ceiling (Market Fair Sum)</span>
                     <span className="font-mono text-sky-500 font-semibold">
-                      {cur}{fair_market_estimated_budget.toLocaleString("en-US", { minimumFractionDigits: 2 })} ({benchmarkRatioPct.toFixed(1)}%)
+                      {cur}{fair_market_estimated_budget.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ({benchmarkRatioPct.toFixed(1)}%)
                     </span>
                   </div>
                   <div className="h-3 w-full bg-muted/40 rounded-full overflow-hidden">
@@ -485,23 +485,34 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                       </div>
 
                       <div className="flex items-center gap-2 self-start sm:self-auto">
-                        <Badge
-                          variant={
-                            finding.risk_level === "CRITICAL_RED_FLAG"
-                              ? "destructive"
-                              : finding.risk_level === "SUSPICIOUS_WARNING"
-                                ? "secondary"
-                                : "outline"
-                          }
-                          className="font-mono text-[10px]"
-                        >
-                          {gouging >= 0 ? "+" : ""}
-                          {gouging.toFixed(1)}% Gouging
-                        </Badge>
+                        {finding.risk_level === "UNVERIFIED" ? (
+                          <>
+                            <Badge variant="outline" className="font-mono text-[10px] text-muted-foreground">
+                              UNVERIFIED
+                            </Badge>
+                            <span className="text-xs font-mono font-bold text-muted-foreground">N/A</span>
+                          </>
+                        ) : (
+                          <>
+                            <Badge
+                              variant={
+                                finding.risk_level === "CRITICAL_RED_FLAG"
+                                  ? "destructive"
+                                  : finding.risk_level === "SUSPICIOUS_WARNING"
+                                    ? "secondary"
+                                    : "outline"
+                              }
+                              className="font-mono text-[10px]"
+                            >
+                              {gouging >= 0 ? "+" : ""}
+                              {gouging.toFixed(1)}% Gouging
+                            </Badge>
 
-                        <span className="text-xs font-mono font-bold text-destructive">
-                          +{cur}{variance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-                        </span>
+                            <span className={`text-xs font-mono font-bold ${variance > 0 ? "text-destructive" : "text-emerald-500"}`}>
+                              {variance >= 0 ? "+" : "-"}{cur}{Math.abs(variance).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </span>
+                          </>
+                        )}
                       </div>
                     </div>
 
@@ -525,7 +536,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                           />
                         </div>
                         <span className="w-24 text-right font-mono font-semibold text-foreground shrink-0 text-[11px]">
-                          {cur}{quoted.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                          {cur}{quoted.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
                       </div>
 
@@ -536,12 +547,14 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                         </span>
                         <div className="flex-1 h-3.5 bg-muted/40 rounded overflow-hidden">
                           <div
-                            style={{ width: `${fairWidth}%` }}
+                            style={{ width: `${finding.risk_level === "UNVERIFIED" ? 0 : fairWidth}%` }}
                             className="h-full bg-emerald-500 rounded transition-all duration-300"
                           />
                         </div>
                         <span className="w-24 text-right font-mono font-medium text-emerald-500 shrink-0 text-[11px]">
-                          {cur}{fair.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                          {finding.risk_level === "UNVERIFIED"
+                            ? "N/A"
+                            : `${cur}${fair.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                         </span>
                       </div>
                     </div>
@@ -559,19 +572,25 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                           <div>
                             <span className="text-muted-foreground block text-[10px]">Fair Unit</span>
                             <span className="font-semibold text-emerald-500">
-                              {cur}{finding.fair_market_unit_price?.toFixed(2)}
+                              {finding.risk_level === "UNVERIFIED"
+                                ? "N/A"
+                                : `${cur}${(finding.fair_market_unit_price ?? 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                             </span>
                           </div>
                           <div>
                             <span className="text-muted-foreground block text-[10px]">Unit Variance</span>
-                            <span className="font-semibold text-destructive">
-                              +{cur}{finding.variance_unit?.toFixed(2)}
+                            <span className={`font-semibold ${finding.risk_level === "UNVERIFIED" ? "text-muted-foreground" : (finding.variance_unit ?? 0) > 0 ? "text-destructive" : "text-emerald-500"}`}>
+                              {finding.risk_level === "UNVERIFIED"
+                                ? "N/A"
+                                : `${(finding.variance_unit ?? 0) >= 0 ? "+" : "-"}${cur}${Math.abs(finding.variance_unit ?? 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                             </span>
                           </div>
                           <div>
                             <span className="text-muted-foreground block text-[10px]">Total Extraction</span>
-                            <span className="font-semibold text-destructive">
-                              +{cur}{variance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                            <span className={`font-semibold ${finding.risk_level === "UNVERIFIED" ? "text-muted-foreground" : "text-destructive"}`}>
+                              {finding.risk_level === "UNVERIFIED"
+                                ? "N/A"
+                                : `${variance >= 0 ? "+" : "-"}${cur}${Math.abs(variance).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                             </span>
                           </div>
                         </div>

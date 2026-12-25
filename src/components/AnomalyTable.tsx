@@ -162,17 +162,17 @@ export const AnomalyTable: React.FC<AnomalyTableProps> = ({ findings }) => {
                           {item.quantity} {item.unit ? <span className="text-[10px] text-muted-foreground">{item.unit}</span> : null}
                         </TableCell>
                         <TableCell className="py-3 px-3.5 text-right font-mono font-bold text-foreground">
-                          {item.currency === "BDT" ? "৳" : "$"}{item.quoted_unit_price.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                          {item.currency === "BDT" ? "৳" : "$"}{item.quoted_unit_price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </TableCell>
                         <TableCell className="py-3 px-3.5 text-right font-mono text-emerald-400 font-semibold">
                           {item.risk_level === "UNVERIFIED"
                             ? <span className="text-muted-foreground">N/A</span>
-                            : `${item.currency === "BDT" ? "৳" : "$"}${item.fair_market_unit_price.toLocaleString("en-US", { minimumFractionDigits: 2 })}`}
+                            : `${item.currency === "BDT" ? "৳" : "$"}${item.fair_market_unit_price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                         </TableCell>
                         <TableCell className="py-3 px-3.5 text-right font-mono text-destructive font-semibold">
                           {item.risk_level === "UNVERIFIED"
                             ? <span className="text-muted-foreground">N/A</span>
-                            : `${item.currency === "BDT" ? "৳" : "$"}${item.variance_total.toLocaleString("en-US", { minimumFractionDigits: 2 })}`}
+                            : `${item.currency === "BDT" ? "৳" : "$"}${item.variance_total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                         </TableCell>
                         <TableCell className="py-3 px-3.5 text-right font-mono font-bold">
                           {item.risk_level === "UNVERIFIED" ? (

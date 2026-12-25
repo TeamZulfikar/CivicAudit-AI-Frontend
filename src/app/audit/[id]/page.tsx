@@ -125,6 +125,7 @@ export default function AuditDetailPage() {
     try {
       const res = await fetch(`/api/audits/${auditId}`, { method: "DELETE" });
       if (res.ok) {
+        window.dispatchEvent(new Event("audit-created"));
         router.push("/");
       } else {
         const data = await res.json();
@@ -142,23 +143,29 @@ export default function AuditDetailPage() {
       alert("No markdown dossier available for this audit.");
       return;
     }
+    const safeId = (audit.tenderId || "Report").replace(/[^A-Za-z0-9_-]/g, "_");
     const blob = new Blob([audit.markdown], {
       type: "text/markdown;charset=utf-8;",
     });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `CivicAudit_${audit.tenderId || "Report"}.md`;
+    a.download = `CivicAudit_${safeId}.md`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleCopyDocket = () => {
     const docketText = audit?.tenderId || auditId;
-    navigator.clipboard.writeText(docketText);
-    setCopiedDocket(true);
-    setTimeout(() => setCopiedDocket(false), 2000);
+    navigator.clipboard
+      ?.writeText(docketText)
+      .then(() => {
+        setCopiedDocket(true);
+        setTimeout(() => setCopiedDocket(false), 2000);
+      })
+      .catch(() => {});
   };
 
   const formatDate = (dateStr: string) => {
@@ -451,6 +458,38 @@ export default function AuditDetailPage() {
               </div>
             )}
         </div>
+      )}
+
+      {/* If audit is still in progress or missing dossier */}
+      {!isLoading && audit && !audit.dossier && audit.status === "in_progress" && (
+        <Card className="p-6 sm:p-8 border-blue-500/30 bg-blue-500/5 space-y-3 text-center">
+          <Clock className="w-10 h-10 text-blue-500 mx-auto animate-pulse" />
+          <h3 className="font-bold text-foreground text-sm sm:text-base">
+            Forensic Investigation In Progress
+          </h3>
+          <p className="text-xs text-muted-foreground max-w-lg mx-auto">
+            This audit run was recorded as in progress and does not yet have a finalized dossier. If the session was interrupted, launch a new tribunal audit.
+          </p>
+          <div className="flex items-center justify-center gap-2 pt-1">
+            <Link href="/tribunal">
+              <Button variant="outline" size="sm" className="text-xs">
+                Launch New Audit
+              </Button>
+            </Link>
+          </div>
+        </Card>
+      )}
+
+      {!isLoading && audit && !audit.dossier && audit.status === "completed" && (
+        <Card className="p-6 sm:p-8 border-border/60 bg-muted/20 space-y-3 text-center">
+          <FileText className="w-10 h-10 text-muted-foreground mx-auto" />
+          <h3 className="font-bold text-foreground text-sm sm:text-base">
+            Dossier Payload Unavailable
+          </h3>
+          <p className="text-xs text-muted-foreground max-w-lg mx-auto">
+            Metadata for Docket #{audit.tenderId} exists, but the structured dossier JSON was not attached to this record.
+          </p>
+        </Card>
       )}
 
       {/* If audit failed during execution */}

@@ -81,7 +81,27 @@ export async function GET(req: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ user });
+    const currencyMap = new Map<string, string>();
+    try {
+      const rows = await prisma.$queryRaw<Array<{ id: string; currency: string | null }>>`
+        SELECT id, dossier->>'currency' AS currency FROM "audit_run" WHERE "userId" = ${id} AND dossier IS NOT NULL
+      `;
+      for (const row of rows) {
+        if (row.currency) currencyMap.set(row.id, row.currency.toUpperCase());
+      }
+    } catch {
+      // Safe fallback to USD if raw JSON extraction is unavailable
+    }
+
+    return NextResponse.json({
+      user: {
+        ...user,
+        audits: user.audits.map((a) => ({
+          ...a,
+          currency: currencyMap.get(a.id) || "USD",
+        })),
+      },
+    });
   } catch (error: unknown) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Failed to load user details" },

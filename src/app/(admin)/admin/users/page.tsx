@@ -522,7 +522,7 @@ export default function AdminUsersPage() {
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
                           <div className="w-7 h-7 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center font-mono font-bold text-primary text-xs shrink-0">
-                            {user.name.charAt(0).toUpperCase()}
+                            {(user.name || "?").charAt(0).toUpperCase()}
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
