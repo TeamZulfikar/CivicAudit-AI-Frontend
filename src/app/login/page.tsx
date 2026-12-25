@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Lock, Mail, ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,7 +9,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { authClient } from "@/lib/auth-client";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -27,15 +25,19 @@ export default function LoginPage() {
 
     try {
       const { data, error } = await authClient.signIn.email({
-        email,
+        email: email.trim(),
         password,
       });
 
-      if (error) {
-        setErrorMessage(error.message || "Invalid email or password.");
+      if (error || !data) {
+        setErrorMessage(error?.message || "Invalid email or password.");
       } else {
-        router.push("/");
-        router.refresh();
+        const rawCb = new URLSearchParams(window.location.search).get("callbackUrl") || "";
+        const safeTarget =
+          rawCb.startsWith("/") && !rawCb.startsWith("//") && !rawCb.includes("\\")
+            ? rawCb
+            : "/";
+        window.location.assign(safeTarget);
       }
     } catch (err: unknown) {
       setErrorMessage(

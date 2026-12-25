@@ -26,12 +26,9 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // If already logged in, redirect away from /login and /register
-  const isAuthPage = pathname === "/login" || pathname === "/register";
-  if (isAuthPage && sessionToken) {
-    return NextResponse.redirect(new URL("/", request.url));
-  }
-
+  // Note: Do NOT redirect away from /login or /register based purely on cookie presence.
+  // A stale, expired, or rotated-secret cookie cannot be verified in Edge proxy and would trap
+  // users in a login lockout loop and break the "Switch Account" button.
   return NextResponse.next();
 }
 

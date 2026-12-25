@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Lock, Mail, User, ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,7 +9,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { authClient } from "@/lib/auth-client";
 
 export default function RegisterPage() {
-  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,16 +30,20 @@ export default function RegisterPage() {
 
     try {
       const { data, error } = await authClient.signUp.email({
-        email,
+        email: email.trim(),
         password,
-        name,
+        name: name.trim(),
       });
 
-      if (error) {
-        setErrorMessage(error.message || "Failed to create account.");
+      if (error || !data) {
+        setErrorMessage(error?.message || "Failed to create account.");
       } else {
-        router.push("/");
-        router.refresh();
+        const rawCb = new URLSearchParams(window.location.search).get("callbackUrl") || "";
+        const safeTarget =
+          rawCb.startsWith("/") && !rawCb.startsWith("//") && !rawCb.includes("\\")
+            ? rawCb
+            : "/";
+        window.location.assign(safeTarget);
       }
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : "Registration failed.");

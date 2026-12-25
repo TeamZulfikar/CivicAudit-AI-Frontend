@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ShieldCheck,
   LogIn,
@@ -30,7 +29,6 @@ export const Header: React.FC<HeaderProps> = ({
   councilMode,
   onOpenSettings = () => {},
 }) => {
-  const router = useRouter();
   const sidebar = useSidebar();
   const { data: session, isPending: sessionPending } = authClient.useSession();
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
@@ -87,8 +85,7 @@ export const Header: React.FC<HeaderProps> = ({
   const handleSignOut = async () => {
     setDropdownOpen(false);
     await authClient.signOut();
-    router.push("/");
-    router.refresh();
+    window.location.assign("/");
   };
 
   const userRole =
