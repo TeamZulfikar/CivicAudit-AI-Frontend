@@ -262,7 +262,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                 <div
                   style={{ width: `${fairPercentage}%` }}
                   className="bg-emerald-500 hover:bg-emerald-400 transition-all flex items-center justify-center text-[10px] font-mono text-white font-bold tracking-wider px-2 truncate"
-                  title={`Legitimate Spend: ${cur}${legitimateSpend.toLocaleString()} (${fairPercentage.toFixed(1)}%)`}
+                  title={`Legitimate Spend: ${cur}${legitimateSpend.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${fairPercentage.toFixed(1)}%)`}
                 >
                   {fairPercentage > 15 && `Legitimate: ${fairPercentage.toFixed(0)}%`}
                 </div>
@@ -270,7 +270,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                   <div
                     style={{ width: `${unverifiedPercentage}%` }}
                     className="bg-slate-500 hover:bg-slate-400 transition-all flex items-center justify-center text-[10px] font-mono text-white font-bold tracking-wider px-2 truncate"
-                    title={`Unverified (Excluded): ${cur}${unverifiedSpend.toLocaleString()} (${unverifiedPercentage.toFixed(1)}%)`}
+                    title={`Unverified (Excluded): ${cur}${unverifiedSpend.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${unverifiedPercentage.toFixed(1)}%)`}
                   >
                     {unverifiedPercentage > 15 && `Unverified: ${unverifiedPercentage.toFixed(0)}%`}
                   </div>
@@ -278,7 +278,7 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                 <div
                   style={{ width: `${lossPercentage}%` }}
                   className="bg-destructive hover:opacity-90 transition-all flex items-center justify-center text-[10px] font-mono text-white font-bold tracking-wider px-2 truncate"
-                  title={`Taxpayer Loss: ${cur}${potential_taxpayer_loss.toLocaleString()} (${lossPercentage.toFixed(1)}%)`}
+                  title={`Taxpayer Loss: ${cur}${potential_taxpayer_loss.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${lossPercentage.toFixed(1)}%)`}
                 >
                   {lossPercentage > 15 && `Taxpayer Loss: ${lossPercentage.toFixed(0)}%`}
                 </div>
@@ -290,21 +290,21 @@ export const AuditCharts: React.FC<AuditChartsProps> = ({ dossier }) => {
                   <div className="flex items-center gap-1.5">
                     <span className="w-3 h-3 rounded-sm bg-emerald-500" />
                     <span className="text-muted-foreground text-[11px]">
-                      Legitimate Quoted Allocation ({cur}{legitimateSpend.toLocaleString()})
+                      Legitimate Quoted Allocation ({cur}{legitimateSpend.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
                     </span>
                   </div>
                   {unverifiedSpend > 0 && (
                     <div className="flex items-center gap-1.5">
                       <span className="w-3 h-3 rounded-sm bg-slate-500" />
                       <span className="text-muted-foreground text-[11px]">
-                        Unverified / Excluded ({cur}{unverifiedSpend.toLocaleString()})
+                        Unverified / Excluded ({cur}{unverifiedSpend.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
                       </span>
                     </div>
                   )}
                   <div className="flex items-center gap-1.5">
                     <span className="w-3 h-3 rounded-sm bg-destructive" />
                     <span className="text-muted-foreground text-[11px]">
-                      Extracted Surcharge ({cur}{potential_taxpayer_loss.toLocaleString()})
+                      Extracted Surcharge ({cur}{potential_taxpayer_loss.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
                     </span>
                   </div>
                 </div>

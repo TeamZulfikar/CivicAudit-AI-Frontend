@@ -222,18 +222,31 @@ export const AnomalyTable: React.FC<AnomalyTableProps> = ({ findings }) => {
                                   {item.evidence_source}
                                 </span>
                               </div>
-                              {item.evidence_url && item.evidence_url.startsWith("http") && (
-                                <a
-                                  href={item.evidence_url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline shrink-0"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  <span>Inspect Source</span>
-                                  <ExternalLink className="w-3 h-3" />
-                                </a>
-                              )}
+                              {(() => {
+                                const urls = (item.evidence_urls && item.evidence_urls.length > 0
+                                  ? item.evidence_urls
+                                  : item.evidence_url
+                                  ? [item.evidence_url]
+                                  : []
+                                ).filter((u) => typeof u === "string" && u.startsWith("http"));
+                                return urls.length > 0 ? (
+                                  <div className="flex items-center gap-2 flex-wrap shrink-0">
+                                    {urls.slice(0, 4).map((u, uIdx) => (
+                                      <a
+                                        key={`${u}-${uIdx}`}
+                                        href={u}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline shrink-0"
+                                        onClick={(e) => e.stopPropagation()}
+                                      >
+                                        <span>{urls.length > 1 ? `Source ${uIdx + 1}` : "Inspect Source"}</span>
+                                        <ExternalLink className="w-3 h-3" />
+                                      </a>
+                                    ))}
+                                  </div>
+                                ) : null;
+                              })()}
                             </div>
                             {item.audit_notes && (
                               <div className="rounded-lg border border-border/50 bg-muted/20 px-3 py-2 text-[11px] text-foreground/90 leading-relaxed">

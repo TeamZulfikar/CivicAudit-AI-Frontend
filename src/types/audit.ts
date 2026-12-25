@@ -20,6 +20,10 @@ export interface AnomalyFinding {
   audit_notes: string;
   evidence_source: string;
   evidence_url?: string;
+  evidence_urls?: string[];
+  source_count?: number;
+  spread_ratio?: number;
+  high_spread?: boolean;
   evidence_tier?: string;
   unit?: string;
   currency?: string;
